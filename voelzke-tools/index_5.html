@@ -967,6 +967,54 @@
 .lh-cell.lh-teil{background:#e0872a;}
 .lh-cell.lh-voll{background:#d64545;}
 
+/* ---- Lager-Suche (Hugo, Neubau, Kommissionsregal Rote Halle) ---- */
+input.ls-search{
+  width:100%;
+  border:1.5px solid var(--line);
+  border-radius:10px;
+  padding:12px 12px 12px 40px;
+  font-size:16px; /* >=16px, sonst zoomt iOS beim Antippen */
+  font-family:inherit;
+  color:var(--text);
+  background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a89' stroke-width='2.4' stroke-linecap='round'><circle cx='10.5' cy='10.5' r='6.5'/><path d='M15.5 15.5L21 21'/></svg>") no-repeat 12px center;
+  background-size:18px;
+  -webkit-appearance:none;
+  appearance:none;
+}
+input.ls-search:focus{outline:none;border-color:var(--blue-mid);}
+.ls-status{font-size:12px;color:var(--muted);margin:8px 2px 2px;}
+.ls-group{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:16px 4px 8px;}
+.ls-hit{
+  display:block;width:100%;text-align:left;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:11px 13px;
+  margin:0 0 8px;
+  font-family:inherit;
+  color:var(--text);
+  cursor:pointer;
+  box-shadow:0 1px 3px rgba(13,47,82,.06);
+}
+.ls-hit:active{background:#f4f7fa;}
+.ls-hit-head{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.ls-ort{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;color:#fff;flex:none;}
+.ls-ort-hugo{background:var(--blue);}
+.ls-ort-neubau{background:#6b4fa0;}
+.ls-ort-komm{background:var(--bad);}
+.ls-platz{font-weight:700;font-size:15.5px;}
+.ls-voll{margin-left:auto;font-size:11px;font-weight:700;color:var(--bad);}
+.ls-line{font-size:13px;color:#33475a;line-height:1.45;white-space:pre-wrap;word-break:break-word;}
+.ls-line + .ls-line{margin-top:2px;}
+.ls-more{font-size:12px;color:var(--muted);margin-top:3px;}
+.ls-hit mark{background:#ffe680;color:inherit;border-radius:3px;padding:0 1px;}
+.ls-empty{font-size:13.5px;color:var(--muted);text-align:center;padding:24px 10px;line-height:1.5;}
+.lager-flash{animation:lagerFlash 2s ease-out;}
+@keyframes lagerFlash{
+  0%,35%{box-shadow:0 0 0 3px var(--yellow);}
+  100%{box-shadow:0 0 0 3px rgba(244,195,19,0);}
+}
+
 /* ---- V-Control: Select-Feld (Anlagentyp, Quelle Vorjahreswert) + Zeitfeld (Heizzeiten) ---- */
 select{
   width:100%;
@@ -5933,17 +5981,33 @@ async function loadFaecher(){
   }
 }
 
-function open(){
+function flashFach(fach, smooth){
+  const target = document.getElementById('lagerfach_'+fach);
+  if(!target) return;
+  target.scrollIntoView({behavior: smooth ? 'smooth' : 'auto', block:'center'});
+  target.classList.remove('lager-flash');
+  void target.offsetWidth; // Animation neu starten
+  target.classList.add('lager-flash');
+}
+
+// jumpFach/rows kommen aus der Lager-Suche: mit den schon geladenen Zeilen
+// sofort anzeigen und zum Fach springen, frischer Stand wird nachgeladen.
+async function open(jumpFach, rows){
   window.lagerHugoSetView = lagerHugoSetView;
   window.lagerHugoSetText = lagerHugoSetText;
   window.lagerHugoSetVoll = lagerHugoSetVoll;
   window.lagerHugoJumpTo = lagerHugoJumpTo;
   currentView = 'entries';
+  if(Array.isArray(rows)){
+    rows.forEach(r=>{ fachData[String(r.fach)] = { text: r.text || '', voll: r.voll === 'Ja' ? 'Ja' : 'Nein' }; });
+  }
   renderScreen();
-  loadFaecher();
+  if(jumpFach) setTimeout(()=> flashFach(jumpFach, true), 60);
+  await loadFaecher();
+  if(jumpFach && document.getElementById('lagerHugoBody')) setTimeout(()=> flashFach(jumpFach, false), 30);
 }
 
-return { open };
+return { open, webhookUrl: LAGER_HUGO_WEBHOOK_URL };
 }
 
 </script>
@@ -6119,17 +6183,32 @@ async function loadStellplaetze(){
   }
 }
 
-function open(){
+function flashPlatz(platz, smooth){
+  const target = document.getElementById('neubauplatz_'+platz);
+  if(!target) return;
+  target.scrollIntoView({behavior: smooth ? 'smooth' : 'auto', block:'center'});
+  target.classList.remove('lager-flash');
+  void target.offsetWidth;
+  target.classList.add('lager-flash');
+}
+
+// jumpPlatz/rows kommen aus der Lager-Suche (siehe Hugo).
+async function open(jumpPlatz, rows){
   window.neubauSetView = neubauSetView;
   window.neubauSetText = neubauSetText;
   window.neubauSetVoll = neubauSetVoll;
   window.neubauJumpTo = neubauJumpTo;
   currentView = 'entries';
+  if(Array.isArray(rows)){
+    rows.forEach(r=>{ fachData[String(r.fach)] = { text: r.text || '', voll: r.voll === 'Ja' ? 'Ja' : 'Nein' }; });
+  }
   renderScreen();
-  loadStellplaetze();
+  if(jumpPlatz) setTimeout(()=> flashPlatz(jumpPlatz, true), 60);
+  await loadStellplaetze();
+  if(jumpPlatz && document.getElementById('neubauBody')) setTimeout(()=> flashPlatz(jumpPlatz, false), 30);
 }
 
-return { open };
+return { open, webhookUrl: NEUBAU_WEBHOOK_URL };
 }
 
 </script>
@@ -7451,6 +7530,7 @@ const TOOL_CATALOG = {
     title: 'Lager',
     desc: 'Lagerhaltung und -kontrolle an den Standorten',
     items: [
+      { key:'suche',      icon:'🔍', title:'Lager durchsuchen', desc:'Material suchen – zeigt Fach/Stellplatz in Hugo, Neubau & Rote Halle' },
       { key:'rote_halle', icon:'🔴', title:'Rote Halle', desc:'Lagerkontrolle, Protokoll & Kommissionsregal' },
       { key:'hugo',        icon:'🏬', title:'Hugo',        desc:'Lagerhaltung erfassen & Übersicht' },
       { key:'neubau',       icon:'🏗️', title:'Neubau',      desc:'Stellplätze erfassen & Übersicht' },
@@ -7715,6 +7795,7 @@ function openLagerTool(key){
   else if(key === 'rote_halle') showRoteHalleList();
   else if(key === 'neubau') openNeubau();
   else if(key === 'bestellungen') openBestellungen();
+  else if(key === 'suche') openLagerSuche();
 }
 
 function showRoteHalleList(){
@@ -7855,6 +7936,274 @@ function openNeubau(){
   currentBack = () => showCategoryList('lager');
   setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:true });
   shellNeubauApp.open();
+}
+
+/* ---- Lager-Suche ----
+   Durchsucht alle Lagerorte auf einmal: Hugo (59 Fächer), Neubau (50 Stellplätze)
+   und das Kommissionsregal der Roten Halle. Findet auch Teilwörter
+   ("puffer" → "Pufferspeicher") und Tippfehler ("pufer" → "Puffer").
+   Letzter Stand wird lokal gespeichert, damit die Suche auch ohne Netz geht.
+   Antippen eines Treffers öffnet den Lagerort und springt zum Fach. */
+const LAGER_SUCHE_CACHE = 'voelzke_lager_suche_cache';
+let lsData = null;      // { hugo:[{fach,text,voll}], neubau:[...], komm:'', stand:ms }
+let lsQuery = '';
+let lsLoading = false;
+let lsLoadFailed = false;
+let lsTimer = null;
+
+function lsEsc(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Kleinschreibung, Umlaute vereinheitlichen, Satzzeichen raus.
+function lsNorm(s){
+  return String(s || '').toLowerCase()
+    .replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9]+/g,' ')
+    .trim();
+}
+
+function lsLev(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = new Array(b.length + 1);
+  for(let j = 0; j <= b.length; j++) prev[j] = j;
+  for(let i = 1; i <= a.length; i++){
+    const cur = [i];
+    let rowMin = i;
+    for(let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      if(cur[j] < rowMin) rowMin = cur[j];
+    }
+    if(rowMin > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Wie gut passt ein Suchwort zu einem (normalisierten) Wort?
+// 3 = Wortanfang/gleich, 2 = steckt im Wort, 1 = ähnlich (Tippfehler), 0 = nein
+function lsWordScore(token, word){
+  if(!word) return 0;
+  if(word.startsWith(token)) return 3;
+  if(word.includes(token)) return 2;
+  if(token.length < 4 || /\d/.test(token)) return 0; // Zahlen/Kurzwörter nur exakt (DN25 ≠ DN20)
+  const max = token.length >= 8 ? 2 : 1;
+  // auch mitten im Wort (z. B. "pufer" in "Heizungspuffer")
+  for(let L = token.length - 1; L <= token.length + 1; L++){
+    if(L < 3 || L > word.length) continue;
+    for(let st = 0; st + L <= word.length; st++){
+      if(lsLev(token, word.slice(st, st + L), max) <= max) return 1;
+    }
+  }
+  return 0;
+}
+
+function lsTokenScore(token, words){
+  let best = 0;
+  for(const w of words){
+    const sc = lsWordScore(token, w);
+    if(sc > best){ best = sc; if(best === 3) break; }
+  }
+  return best;
+}
+
+// Treffer-Wörter in einer Originalzeile gelb markieren.
+function lsHighlight(line, tokens){
+  return line.split(/([A-Za-zÄÖÜäöüß0-9]+)/).map((part, i)=>{
+    if(i % 2 === 0) return lsEsc(part);
+    const nw = lsNorm(part).replace(/ /g,'');
+    const hit = tokens.some(t => lsWordScore(t, nw) > 0);
+    return hit ? `<mark>${lsEsc(part)}</mark>` : lsEsc(part);
+  }).join('');
+}
+
+function lsFachSortKey(fach){
+  const n = parseInt(fach, 10);
+  return (isNaN(n) ? 9999 : n) * 2 + (/a$/i.test(fach) ? 1 : 0);
+}
+
+function lsSearch(query){
+  const tokens = lsNorm(query).split(' ').filter(Boolean);
+  if(!tokens.length || !lsData) return { tokens, hits: [] };
+  const docs = [];
+  (lsData.hugo || []).forEach(r => docs.push({ ort:'hugo', ortIdx:0, fach:r.fach, text:r.text, voll:r.voll }));
+  (lsData.neubau || []).forEach(r => docs.push({ ort:'neubau', ortIdx:1, fach:r.fach, text:r.text, voll:r.voll }));
+  if(lsData.komm) docs.push({ ort:'komm', ortIdx:2, fach:'', text:lsData.komm, voll:'Nein' });
+
+  const hits = [];
+  docs.forEach(d=>{
+    if(!d.text || !d.text.trim()) return;
+    const words = lsNorm(d.text).split(' ');
+    let matched = 0, exact = 0, score = 0;
+    tokens.forEach(t=>{ const sc = lsTokenScore(t, words); if(sc){ matched++; score += sc; if(sc >= 2) exact++; } });
+    if(!matched) return;
+    // passende Zeilen für die Vorschau
+    const lines = d.text.split(/\r?\n/).filter(l => l.trim());
+    const hitLines = lines.filter(l=>{
+      const lw = lsNorm(l).split(' ');
+      return tokens.some(t => lsTokenScore(t, lw) > 0);
+    });
+    hits.push({ ...d, matched, exact, score, lines: hitLines.length ? hitLines : lines.slice(0,1) });
+  });
+  hits.sort((a,b)=> (b.exact - a.exact) || (b.matched - a.matched) || (b.score - a.score) || (a.ortIdx - b.ortIdx) || (lsFachSortKey(a.fach) - lsFachSortKey(b.fach)));
+  return { tokens, hits };
+}
+
+function lsRenderHit(h, tokens, idx){
+  const ortLabel = h.ort === 'hugo' ? 'Hugo' : h.ort === 'neubau' ? 'Neubau' : 'Rote Halle';
+  const platz = h.ort === 'hugo' ? `Fach ${lsEsc(h.fach)}` : h.ort === 'neubau' ? `Stellplatz ${lsEsc(h.fach)}` : 'Kommissionsregal';
+  const maxLines = 4;
+  const shown = h.lines.slice(0, maxLines).map(l => `<div class="ls-line">${lsHighlight(l, tokens)}</div>`).join('');
+  const more = h.lines.length > maxLines ? `<div class="ls-more">+ ${h.lines.length - maxLines} weitere Zeile(n)</div>` : '';
+  return `
+    <button type="button" class="ls-hit" data-idx="${idx}">
+      <div class="ls-hit-head">
+        <span class="ls-ort ls-ort-${h.ort}">${ortLabel}</span>
+        <span class="ls-platz">${platz}</span>
+        ${h.voll === 'Ja' ? '<span class="ls-voll">VOLL</span>' : ''}
+      </div>
+      ${shown}${more}
+    </button>`;
+}
+
+let lsLastHits = [];
+
+function lsRenderResults(){
+  const box = el('lsResults');
+  if(!box) return;
+  const q = lsQuery.trim();
+  if(!lsData){
+    box.innerHTML = `<p class="ls-empty">${lsLoadFailed ? 'Lagerdaten konnten nicht geladen werden — kein Internet?' : 'Lagerdaten werden geladen …'}</p>`;
+    return;
+  }
+  if(!q){
+    box.innerHTML = `<p class="ls-empty">Suchbegriff eingeben, z. B. <b>Puffer</b>, <b>Mischer</b> oder <b>Kugelhahn DN25</b>.<br>Gesucht wird in Hugo, Neubau und im Kommissionsregal der Roten Halle.</p>`;
+    return;
+  }
+  const { tokens, hits } = lsSearch(q);
+  lsLastHits = hits;
+  if(!hits.length){
+    box.innerHTML = `<p class="ls-empty">Nichts gefunden für „${lsEsc(q)}“.<br>Anderen oder kürzeren Begriff versuchen.</p>`;
+    return;
+  }
+  // "Treffer" = alle Suchwörter wörtlich enthalten; Tippfehler-/Teiltreffer → "Ähnliche"
+  const voll = hits.filter(h => h.exact === tokens.length);
+  const teil = hits.filter(h => h.exact < tokens.length);
+  let html = '';
+  if(voll.length){
+    html += `<div class="ls-group">${voll.length} Treffer</div>`;
+    html += voll.map(h => lsRenderHit(h, tokens, hits.indexOf(h))).join('');
+  }
+  if(teil.length){
+    html += `<div class="ls-group">${voll.length ? 'Ähnliche Treffer' : 'Kein exakter Treffer – ähnliche Lagerplätze'} (${teil.length})</div>`;
+    html += teil.map(h => lsRenderHit(h, tokens, hits.indexOf(h))).join('');
+  }
+  box.innerHTML = html;
+}
+
+function lsRenderStatus(){
+  const s = el('lsStatus');
+  if(!s) return;
+  if(lsLoading){ s.textContent = lsData ? 'Aktualisiere Lagerdaten …' : 'Lade Lagerdaten …'; return; }
+  if(!lsData){ s.textContent = ''; return; }
+  const n = (lsData.hugo||[]).filter(r=>r.text && r.text.trim()).length
+          + (lsData.neubau||[]).filter(r=>r.text && r.text.trim()).length
+          + (lsData.komm ? 1 : 0);
+  const d = new Date(lsData.stand || Date.now());
+  const heute = new Date().toDateString() === d.toDateString();
+  const zeit = d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+  const datum = heute ? 'heute' : d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' });
+  s.textContent = `${n} belegte Lagerplätze · Stand ${datum} ${zeit}${lsLoadFailed ? ' (offline)' : ''}`;
+}
+
+async function lsLoad(){
+  lsLoading = true;
+  lsRenderStatus();
+  const hugoUrl = shellLagerHugoApp && shellLagerHugoApp.webhookUrl;
+  const neubauUrl = shellNeubauApp && shellNeubauApp.webhookUrl;
+  const getJson = url => url ? fetch(url).then(r => r.json()) : Promise.reject(new Error('keine URL'));
+  const [h, n] = await Promise.allSettled([ getJson(hugoUrl), getJson(neubauUrl) ]);
+  const neu = {
+    hugo: (lsData && lsData.hugo) || [],
+    neubau: (lsData && lsData.neubau) || [],
+    komm: (lsData && lsData.komm) || '',
+    stand: lsData && lsData.stand
+  };
+  const clean = r => ({ fach: String(r.fach).trim(), text: String(r.text || ''), voll: r.voll === 'Ja' ? 'Ja' : 'Nein' });
+  let ok = 0;
+  if(h.status === 'fulfilled' && Array.isArray(h.value)){
+    neu.hugo = h.value.filter(r => r && r.fach !== undefined && r.fach !== '').map(clean);
+    ok++;
+  }
+  if(n.status === 'fulfilled' && Array.isArray(n.value)){
+    neu.neubau = n.value.filter(r => r && /^\d+$/.test(String(r.fach).trim())).map(clean);
+    const k = n.value.find(r => r && r.fach === KOMMISSIONSREGAL_KEY);
+    neu.komm = k ? String(k.text || '') : '';
+    ok++;
+  }
+  lsLoadFailed = ok < 2;
+  if(ok){
+    neu.stand = Date.now();
+    lsData = neu;
+    try{ localStorage.setItem(LAGER_SUCHE_CACHE, JSON.stringify(lsData)); } catch(e){}
+  }
+  lsLoading = false;
+  lsRenderStatus();
+  lsRenderResults();
+}
+
+function lsOpenHit(idx){
+  const h = lsLastHits[idx];
+  if(!h) return;
+  const back = () => openLagerSuche();
+  if(h.ort === 'hugo'){
+    currentBack = back;
+    setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:true });
+    shellLagerHugoApp.open(h.fach, lsData.hugo);
+  } else if(h.ort === 'neubau'){
+    currentBack = back;
+    setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:true });
+    shellNeubauApp.open(h.fach, lsData.neubau);
+  } else if(h.ort === 'komm'){
+    openKommissionsregal();
+    currentBack = () => { kommSaveNow(); openLagerSuche(); };
+  }
+}
+
+function openLagerSuche(){
+  currentBack = () => showCategoryList('lager');
+  el('headerTitle').innerHTML = 'Lager durchsuchen<span id="headerSubtitle">Hugo · Neubau · Rote Halle</span>';
+  setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:true });
+  if(!lsData){
+    try{ const c = localStorage.getItem(LAGER_SUCHE_CACHE); if(c) lsData = JSON.parse(c); } catch(e){}
+  }
+  el('mainContent').innerHTML = `
+    <div class="section">
+      <div class="section-body" style="padding:12px 14px 10px;">
+        <input type="text" id="lsInput" class="ls-search" value="${lsEsc(lsQuery)}"
+          placeholder="Was suchst du? z. B. Puffer 500"
+          inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <p class="ls-status" id="lsStatus"></p>
+      </div>
+    </div>
+    <div id="lsResults"></div>`;
+  const inp = el('lsInput');
+  inp.addEventListener('input', ()=>{
+    lsQuery = inp.value;
+    if(lsTimer) clearTimeout(lsTimer);
+    lsTimer = setTimeout(lsRenderResults, 120);
+  });
+  inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') inp.blur(); }); // Tastatur zu, Treffer sichtbar
+  el('lsResults').addEventListener('click', e=>{
+    const btn = e.target.closest('.ls-hit');
+    if(btn) lsOpenHit(parseInt(btn.dataset.idx, 10));
+  });
+  lsRenderStatus();
+  lsRenderResults();
+  window.scrollTo(0,0);
+  if(!lsQuery) setTimeout(()=> inp.focus(), 50);
+  lsLoad();
 }
 
 function openBestellungen(){
