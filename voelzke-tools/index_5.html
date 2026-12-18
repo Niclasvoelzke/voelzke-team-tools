@@ -7496,6 +7496,12 @@ return { open };
    ============================================================ */
 
 const TOOL_CATALOG = {
+  kommissionsregal: {
+    icon: '🗄️',
+    title: 'Kommissionsregal',
+    desc: 'Rote Halle · was liegt für welchen Kunden bereit',
+    direct: true // meistgenutzt → ganz vorne auf der Startseite (zusätzlich weiter unter Lager → Rote Halle)
+  },
   ibn: {
     icon: '🔥',
     title: 'IBN-Protokolle',
@@ -8284,7 +8290,11 @@ function openBestellungen(){
 
 /* ---- Direkt-Kacheln auf der Startseite (ohne Unterliste) ---- */
 function openDirectTool(key){
-  if(key === 'abnahme') openAbnahme();
+  if(key === 'kommissionsregal'){
+    openKommissionsregal();
+    currentBack = () => { kommSaveNow(); showHome(); }; // von der Startseite aus → zurück zur Startseite
+  }
+  else if(key === 'abnahme') openAbnahme();
   else if(key === 'zeiterfassung') openZeiterfassung();
 }
 
