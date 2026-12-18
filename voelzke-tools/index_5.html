@@ -7945,6 +7945,68 @@ function openNeubau(){
    Letzter Stand wird lokal gespeichert, damit die Suche auch ohne Netz geht.
    Antippen eines Treffers öffnet den Lagerort und springt zum Fach. */
 const LAGER_SUCHE_CACHE = 'voelzke_lager_suche_cache';
+
+/* Suchverlauf: wer hat wann was gesucht (und welchen Lagerplatz geöffnet).
+   Eigenes Sheet/Script (apps-script-lager-suchverlauf.gs). Solange die URL
+   fehlt oder kein Netz da ist, werden Einträge im Gerät gesammelt und
+   später nachgeschickt. */
+const SUCHVERLAUF_WEBHOOK_URL = 'PASTE_YOUR_SUCHVERLAUF_WEBAPP_URL_HERE';
+const SUCHVERLAUF_QUEUE = 'voelzke_lager_suchverlauf_queue';
+const SUCHVERLAUF_PAUSE_MS = 2500; // so lange nicht getippt → Suche gilt als "abgeschickt"
+let lsLogTimer = null;
+let lsLastLogged = '';
+let lsFlushing = false;
+
+function svUrlFehlt(){
+  return !SUCHVERLAUF_WEBHOOK_URL || SUCHVERLAUF_WEBHOOK_URL.indexOf('PASTE_YOUR') === 0;
+}
+function svQueueLesen(){
+  try{ return JSON.parse(localStorage.getItem(SUCHVERLAUF_QUEUE) || '[]'); } catch(e){ return []; }
+}
+function svQueueSchreiben(q){
+  try{ localStorage.setItem(SUCHVERLAUF_QUEUE, JSON.stringify(q.slice(-300))); } catch(e){}
+}
+function svFlush(){
+  if(svUrlFehlt() || lsFlushing || !navigator.onLine) return;
+  const q = svQueueLesen();
+  if(!q.length) return;
+  lsFlushing = true;
+  fetch(SUCHVERLAUF_WEBHOOK_URL, {
+    method:'POST',
+    mode:'no-cors',
+    headers:{ 'Content-Type':'text/plain' },
+    body: JSON.stringify({ action:'log', eintraege: q }),
+  }).then(()=>{
+    // nur die gesendeten entfernen — währenddessen neu dazugekommene bleiben drin
+    const rest = svQueueLesen().slice(q.length);
+    svQueueSchreiben(rest);
+  }).catch(()=>{}).finally(()=>{ lsFlushing = false; });
+}
+function svLog(suche, treffer, geoeffnet){
+  const q = svQueueLesen();
+  q.push({
+    zeit: new Date().toISOString(),
+    mitarbeiter: (typeof currentUser !== 'undefined' && currentUser && currentUser.name) || 'unbekannt',
+    suche: String(suche).trim().slice(0, 200),
+    treffer,
+    geoeffnet: geoeffnet || ''
+  });
+  svQueueSchreiben(q);
+  svFlush();
+}
+// Getippte Suche protokollieren, sobald sie "fertig" ist (Pause, Enter, Verlassen).
+function lsLogJetzt(){
+  if(lsLogTimer){ clearTimeout(lsLogTimer); lsLogTimer = null; }
+  const q = lsQuery.trim();
+  if(q.length < 2 || lsNorm(q) === lsLastLogged) return;
+  lsLastLogged = lsNorm(q);
+  svLog(q, lsSearch(q).hits.length, '');
+}
+window.addEventListener('online', svFlush);
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'hidden' && el('lsInput')) lsLogJetzt();
+});
+
 let lsData = null;      // { hugo:[{fach,text,voll}], neubau:[...], komm:'', stand:ms }
 let lsQuery = '';
 let lsLoading = false;
@@ -8156,6 +8218,10 @@ async function lsLoad(){
 function lsOpenHit(idx){
   const h = lsLastHits[idx];
   if(!h) return;
+  if(lsLogTimer){ clearTimeout(lsLogTimer); lsLogTimer = null; }
+  const ortText = h.ort === 'hugo' ? `Hugo Fach ${h.fach}` : h.ort === 'neubau' ? `Neubau Stellplatz ${h.fach}` : 'Rote Halle Kommissionsregal';
+  svLog(lsQuery, lsLastHits.length, ortText);
+  lsLastLogged = lsNorm(lsQuery.trim());
   const back = () => openLagerSuche();
   if(h.ort === 'hugo'){
     currentBack = back;
@@ -8172,7 +8238,9 @@ function lsOpenHit(idx){
 }
 
 function openLagerSuche(){
-  currentBack = () => showCategoryList('lager');
+  currentBack = () => { lsLogJetzt(); showCategoryList('lager'); };
+  lsLastLogged = '';
+  svFlush();
   el('headerTitle').innerHTML = 'Lager durchsuchen<span id="headerSubtitle">Hugo · Neubau · Rote Halle</span>';
   setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:true });
   if(!lsData){
@@ -8193,8 +8261,10 @@ function openLagerSuche(){
     lsQuery = inp.value;
     if(lsTimer) clearTimeout(lsTimer);
     lsTimer = setTimeout(lsRenderResults, 120);
+    if(lsLogTimer) clearTimeout(lsLogTimer);
+    lsLogTimer = setTimeout(lsLogJetzt, SUCHVERLAUF_PAUSE_MS);
   });
-  inp.addEventListener('keydown', e=>{ if(e.key === 'Enter') inp.blur(); }); // Tastatur zu, Treffer sichtbar
+  inp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ inp.blur(); lsLogJetzt(); } }); // Tastatur zu, Treffer sichtbar
   el('lsResults').addEventListener('click', e=>{
     const btn = e.target.closest('.ls-hit');
     if(btn) lsOpenHit(parseInt(btn.dataset.idx, 10));
