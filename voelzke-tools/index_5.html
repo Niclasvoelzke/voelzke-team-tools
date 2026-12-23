@@ -1150,6 +1150,69 @@ body.zt-wide main{max-width:1200px;}
 @keyframes ztBlink{50%{opacity:.4;}}
 .zt-schritte{margin:0 0 12px 18px;padding:0;font-size:13.5px;line-height:1.6;}
 .zt-code{display:inline-block;background:#eef2f6;border-radius:6px;padding:3px 7px;font-size:12.5px;word-break:break-all;user-select:all;}
+/* ---- Zeiterfassung Stufe 2: Ampel, Verteilung, Korrekturen ---- */
+.zt-ampel{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px;vertical-align:-1px;background:#c9d3dd;flex:none;}
+.zt-ampel.rot{background:var(--bad);}
+.zt-ampel.gelb{background:#e6a700;}
+.zt-ampel.gruen{background:var(--ok);}
+.zt-ampel.laeuft{background:var(--blue-mid);}
+.zt-wochenstatus{display:flex;align-items:center;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px;font-weight:700;background:#eef2f6;color:var(--muted);}
+.zt-wochenstatus.rot{background:#fdecec;color:var(--bad);}
+.zt-wochenstatus.gelb{background:#fff5d6;color:#8a6200;}
+.zt-wochenstatus.gruen{background:#e3f5ec;color:var(--ok);}
+.zt-gesperrt{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px;font-weight:700;background:#eef2f6;color:#33475a;}
+.zt-mini{font-size:11.5px;padding:2px 4px;}
+.zt-vliste{margin:6px 0 4px;padding:6px 8px;background:#f5f8fb;border-radius:8px;}
+.zt-vzeile{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;}
+.zt-offenzeile{margin:4px 0 2px;}
+.zt-verteilt{font-size:12px;font-weight:700;color:#8a6200;}
+.zt-verteilt.ok{color:var(--ok);}
+.zt-tagaktionen{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 4px;}
+.zt-korr{font-size:12.5px;border-left:3px solid #e6a700;background:#fffaf0;border-radius:6px;padding:6px 8px;margin:6px 0;}
+.zt-korr.genehmigt{border-color:var(--ok);background:#f0faf4;}
+.zt-korr.abgelehnt{border-color:var(--bad);background:#fdf3f3;}
+.zt-korr.zurueckgezogen{opacity:.55;}
+.zt-korr-status{display:block;font-weight:700;margin-top:2px;}
+.zt-korrbox{margin:8px 0;padding:10px;border:1px dashed var(--line);border-radius:10px;background:#fbfcfd;}
+.zt-korrbox h4,.zt-detail-vt h4{margin:0 0 8px;font-size:13px;color:var(--blue-dark);display:flex;gap:8px;align-items:center;}
+.zt-detail-vt{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);}
+.zt-edinfo{font-size:13.5px;color:#33475a;margin-bottom:10px;}
+.zt-termine{border:1px solid #cfe0f2;background:#f3f8fd;border-radius:10px;padding:8px;margin-bottom:10px;}
+.zt-termine-kopf{font-size:12px;font-weight:700;color:var(--blue-dark);margin-bottom:6px;}
+.zt-termin{display:block;width:100%;text-align:left;border:1px solid #cfe0f2;background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13.5px;cursor:pointer;color:var(--text);}
+.zt-termin span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;}
+.zt-termin.drin{opacity:.55;cursor:default;}
+.zt-edzeile{display:grid;grid-template-columns:110px 1fr 1fr 96px auto;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);}
+.zt-edzeile input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:9px 8px;font-size:14px;font-family:inherit;}
+.zt-edart{font-size:12.5px;font-weight:700;color:var(--blue-dark);}
+.zt-edleer{grid-column:span 2;}
+.zt-edstd{display:flex;align-items:center;gap:4px;}
+.zt-edstd span{font-size:12px;color:var(--muted);}
+.zt-edknoepfe{display:flex;gap:2px;}
+@media (max-width:560px){
+  .zt-edzeile{grid-template-columns:1fr 90px auto;}
+  .zt-edart{grid-column:1 / -1;}
+  .zt-edkunde{grid-column:1 / -1;}
+  .zt-edort{grid-column:1 / 2;}
+  .zt-edleer{display:none;}
+}
+.zt-edplus{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;}
+.zt-plus{border:1px dashed var(--blue-mid);background:#fff;color:var(--blue-mid);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;}
+.zt-edsumme{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-radius:10px;padding:11px 12px;font-size:13.5px;}
+.zt-edsumme.ok{background:#e3f5ec;color:var(--ok);}
+.zt-edsumme.offen{background:#fff5d6;color:#8a6200;}
+.zt-antrag{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+.zt-antrag:last-child{border-bottom:none;}
+.zt-antrag-knoepfe{display:flex;gap:6px;}
+.zt-nichtgruen{font-size:13px;font-weight:700;color:#33475a;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.zt-nichtgruen.ok{color:var(--ok);}
+.zt-ng{border-radius:99px;padding:2px 9px;font-size:12px;}
+.zt-ng.rot{background:#fdecec;color:var(--bad);}
+.zt-ng.gelb{background:#fff5d6;color:#8a6200;}
+.zt-zelle.gelb{background:#fff5d6;color:#8a6200;}
+.zt-zelle.gruen{background:#e9f7ef;color:var(--ok);}
+.zt-legende.gelb{background:#fff5d6;color:#8a6200;border-radius:4px;padding:0 4px;font-weight:700;}
+.zt-legende.gruen{background:#e9f7ef;color:var(--ok);border-radius:4px;padding:0 4px;font-weight:700;}
 /* ---- Terminal (Wand-Tablet) ---- */
 body.zt-terminal-body{margin:0;background:#0d2f52;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;}
 .zt-terminal{display:flex;flex-direction:column;height:100vh;padding:24px 28px;box-sizing:border-box;font-family:inherit;}
@@ -7226,6 +7289,15 @@ const HINWEIS_KEY = 'voelzkeZeitHinweis';
 const PAUSE_AB_MIN = 360;   // ab mehr als 6 h ...
 const PAUSE_MIN = 45;       // ... werden 45 Min. abgezogen
 const OFFEN_MAX_H = 16;
+const VERTEIL_TOLERANZ = 15; // Minuten Abweichung, ab der ein Tag als "nicht fertig verteilt" gilt
+const ARTEN = {
+  kunde:     { label:'Kunde',      icon:'👤' },
+  lager:     { label:'Lager',      icon:'📦' },
+  fahrzeug:  { label:'Fahrzeug',   icon:'🚐' },
+  werkstatt: { label:'Werkstatt',  icon:'🔧' },
+  sonstiges: { label:'Sonstiges',  icon:'•'  },
+  pause:     { label:'Pause',      icon:'☕' },
+};
 
 let token = null;
 let ich = null;             // { id, name, rolle, soll_wochenstunden, chip, offen }
@@ -7237,6 +7309,8 @@ let pinEingabe = '';
 let beschaeftigt = false;
 let anlernTimer = null;
 let maCache = [];
+let woche = null;           // Daten der angezeigten eigenen Woche
+let editor = null;          // { tag, mitarbeiter_id, name, zeilen, a, gesperrt, admin, zurueck }
 
 function el(id){ return document.getElementById(id); }
 function escapeHtml(s){
@@ -7322,14 +7396,40 @@ function bloecke(stempel){
     return { von:b.von, bis:b.bis, tag, min, status };
   });
 }
-function tagAuswertung(bl, key){
+function tagAuswertung(bl, key, verteilung, korrekturen){
   const b = bl.filter(x => x.tag === key);
   const brutto = b.reduce((s,x)=> s + x.min, 0);
-  return {
-    bloecke: b, brutto, netto: netto(brutto),
-    fehlt: b.some(x => x.status === 'gehen_fehlt' || x.status === 'kommen_fehlt'),
-    laeuft: b.some(x => x.status === 'laeuft'),
-  };
+  const zeilen = (verteilung || []).filter(v => v.tag === key);
+  const pauseManuell = brutto > PAUSE_AB_MIN ? 0 : zeilen.filter(v => v.art === 'pause').reduce((s,v)=> s + v.minuten, 0);
+  const n = brutto > PAUSE_AB_MIN ? brutto - PAUSE_MIN : Math.max(0, brutto - pauseManuell);
+  const verteilt = zeilen.filter(v => v.art !== 'pause').reduce((s,v)=> s + v.minuten, 0);
+  const korr = (korrekturen || []).filter(k => tagKey(k.zeit) === key);
+  const korrOffen = korr.some(k => k.status === 'offen');
+  const fehlt = b.some(x => x.status === 'gehen_fehlt' || x.status === 'kommen_fehlt');
+  const laeuft = b.some(x => x.status === 'laeuft');
+  let ampel;
+  if(fehlt) ampel = 'rot';
+  else if(!b.length && !zeilen.length && !korr.length) ampel = 'leer';
+  else if(laeuft) ampel = 'laeuft';
+  else if(Math.abs(n - verteilt) >= VERTEIL_TOLERANZ || korrOffen) ampel = 'gelb';
+  else ampel = 'gruen';
+  return { bloecke: b, brutto, netto: n, pauseManuell, verteilt, offen: n - verteilt, zeilen, korr, korrOffen, fehlt, laeuft, ampel };
+}
+function wochenAmpel(liste){
+  if(liste.includes('rot')) return 'rot';
+  if(liste.includes('gelb')) return 'gelb';
+  if(liste.includes('gruen')) return 'gruen';
+  return 'leer';
+}
+const AMPEL_TEXT = { rot:'Stempel fehlt', gelb:'noch nicht fertig verteilt', gruen:'alles erledigt', laeuft:'läuft', leer:'' };
+function stundenText(min){ return (Math.round(min/60*100)/100).toString().replace('.', ','); }
+function parseStunden(v){
+  v = String(v || '').trim().replace(',', '.');
+  if(!v) return 0;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  if(m) return (+m[1])*60 + (+m[2]);
+  const f = parseFloat(v);
+  return isNaN(f) ? NaN : Math.round(f*60);
 }
 
 /* ---------- Standort ---------- */
@@ -7499,7 +7599,7 @@ function renderHinweis(){
 }
 
 async function renderMein(){
-  const von = meinMontag, bis = plusTage(meinMontag, 7);
+  const von = meinMontag;
   const istAktuell = tagKey(meinMontag) === tagKey(montagVon(new Date()));
   el('mainContent').innerHTML = `
     <div class="section">
@@ -7512,14 +7612,14 @@ async function renderMein(){
         <button type="button" class="zt-btn ${ich.offen ? 'gehen' : 'kommen'}" id="ztBuchen" ${beschaeftigt?'disabled':''}>
           ${beschaeftigt ? 'Standort wird ermittelt …' : (ich.offen ? '⏹ Gehen' : '▶ Kommen')}
         </button>
-        <p class="subtitle" style="margin:8px 0 0;">Vergessen zu stempeln? Bitte im Büro melden – Stempelzeiten trägt nur das Büro nach.</p>
+        <p class="subtitle" style="margin:8px 0 0;">Stempel vergessen oder falsch? Unten beim Tag „Korrektur beantragen“ – das Büro bestätigt sie.</p>
         ${ich.rolle === 'admin' ? '<button type="button" class="abn-btn light" id="ztZuAdmin" style="margin-top:12px;">🖥️ Verwaltung öffnen</button>' : ''}
       </div>
     </div>
     <div class="section">
       <div class="section-header">
         <button type="button" class="zt-nav" id="ztPrev">‹</button>
-        <h3 style="flex:1;text-align:center;">KW ${kw(von)} · ${datumKurz(von)}–${datumKurz(plusTage(von,6))}</h3>
+        <h3 style="flex:1;text-align:center;" id="ztWocheTitel">KW ${kw(von)} · ${datumKurz(von)}–${datumKurz(plusTage(von,6))}</h3>
         <button type="button" class="zt-nav" id="ztNext" ${istAktuell?'disabled':''}>›</button>
       </div>
       <div class="section-body" id="ztWoche"><p class="subtitle">Lade …</p></div>
@@ -7530,16 +7630,17 @@ async function renderMein(){
   el('ztPrev').onclick = ()=>{ meinMontag = plusTage(meinMontag,-7); renderMein(); };
   el('ztNext').onclick = ()=>{ if(!istAktuell){ meinMontag = plusTage(meinMontag,7); renderMein(); } };
   try{
-    const r = await api('meine_stempel', { von: von.toISOString(), bis: bis.toISOString() });
+    woche = await api('meine_woche', { montag: tagKey(von) });
     if(!el('ztWoche')) return;
-    el('ztWoche').innerHTML = wocheHtml(r.stempel, von);
+    el('ztWoche').innerHTML = wocheHtml(woche, von, false);
+    verdrahteWoche(el('ztWoche'), woche, ich.id, ich.name, false, renderMein);
   }catch(e){
     if(sitzungAbgelaufen(e)) return;
     if(el('ztWoche')) el('ztWoche').innerHTML = `<p class="zt-fehlerbox">${escapeHtml(e.message)}</p>`;
   }
 }
 
-function stempelZeile(s){
+function stempelZeile(s, mitKorrektur){
   const tags = [];
   if(s.quelle === 'terminal') tags.push('<span class="zt-chip">Terminal</span>');
   if(s.quelle === 'handy') tags.push(s.lat != null
@@ -7547,6 +7648,7 @@ function stempelZeile(s){
     : `<span class="zt-ort zt-ort-fehlt">📍 ohne Standort</span>`);
   if(s.quelle === 'buero') tags.push(`<span class="zt-tag">vom Büro eingetragen: ${escapeHtml(s.grund||'')}</span>`);
   if(s.storniert) tags.push(`<span class="zt-tag zt-storno">storniert: ${escapeHtml(s.storniert_grund||'')}</span>`);
+  if(mitKorrektur && !s.storniert) tags.push(`<button type="button" class="zt-link zt-mini" data-korr-stempel="${s.id}">falsch?</button>`);
   return `<div class="zt-row ${s.storniert?'is-storno':''}">
     <div class="zt-typ ${s.typ}">${s.typ === 'kommen' ? 'Kommen' : 'Gehen'}</div>
     <div class="zt-zeit">${uhrzeit(s.zeit)}</div>
@@ -7554,30 +7656,280 @@ function stempelZeile(s){
   </div>`;
 }
 
-function wocheHtml(stempel, montag){
-  const bl = bloecke(stempel);
-  let gesamt = 0; const teile = [];
+function verteilungListeHtml(a){
+  if(!a.zeilen.length) return '';
+  return `<div class="zt-vliste">${a.zeilen.map(v => `<div class="zt-vzeile">
+      <span>${ARTEN[v.art] ? ARTEN[v.art].icon : ''} ${v.art === 'kunde' ? escapeHtml(v.kunde || '') + (v.ort ? ' · ' + escapeHtml(v.ort) : '') : (ARTEN[v.art] || {}).label || v.art}</span>
+      <strong>${stundenText(v.minuten)} h</strong></div>`).join('')}
+    ${a.zeilen.some(v => v.geaendert_von) ? `<div class="zt-tag">vom Büro geändert: ${escapeHtml((a.zeilen.find(v => v.aenderungsgrund) || {}).aenderungsgrund || '')}</div>` : ''}
+  </div>`;
+}
+
+function korrekturListeHtml(a, darfZurueckziehen){
+  if(!a.korr.length) return '';
+  const st = { offen:'⏳ wartet aufs Büro', genehmigt:'✓ genehmigt', abgelehnt:'✗ abgelehnt', zurueckgezogen:'zurückgezogen' };
+  return a.korr.map(k => `<div class="zt-korr ${k.status}">
+    Korrektur: ${k.typ === 'kommen' ? 'Kommen' : 'Gehen'} ${uhrzeit(k.zeit)} – ${escapeHtml(k.grund)}
+    <span class="zt-korr-status">${st[k.status] || k.status}${k.antwort ? ' – ' + escapeHtml(k.antwort) : ''}</span>
+    ${darfZurueckziehen && k.status === 'offen' ? `<button type="button" class="zt-link zt-mini" data-korr-zurueck="${k.id}">zurückziehen</button>` : ''}
+  </div>`).join('');
+}
+
+function wocheHtml(w, montag, adminSicht){
+  const bl = bloecke(w.stempel);
+  let gesamt = 0; const teile = []; const ampeln = [];
   for(let i=0;i<7;i++){
     const d = plusTage(montag, i), key = tagKey(d);
-    const a = tagAuswertung(bl, key);
-    const tagStempel = stempel.filter(s => tagKey(s.zeit) === key);
+    const a = tagAuswertung(bl, key, w.verteilung, w.korrekturen);
+    const tagStempel = w.stempel.filter(s => tagKey(s.zeit) === key);
     gesamt += a.netto;
+    ampeln.push(a.ampel);
     const istHeute = key === tagKey(new Date());
-    if(!tagStempel.length && !istHeute) continue;
-    const pauseHinweis = a.brutto > PAUSE_AB_MIN
-      ? `<span class="zt-pause">inkl. −45 Min. Pause</span>` : '';
-    const warn = a.fehlt ? '<span class="zt-warn">Stempel fehlt – bitte im Büro melden</span>'
-      : (a.laeuft ? '<span class="zt-pause">läuft …</span>' : '');
+    const zukunft = d > new Date();
+    if(!tagStempel.length && !a.zeilen.length && !a.korr.length && !istHeute) continue;
+    const pauseHinweis = a.brutto > PAUSE_AB_MIN ? `<span class="zt-pause">inkl. −45 Min. Pause</span>`
+      : (a.pauseManuell ? `<span class="zt-pause">−${a.pauseManuell} Min. Pause</span>` : '');
+    const offenText = a.netto && !a.laeuft
+      ? (Math.abs(a.offen) < VERTEIL_TOLERANZ ? `<span class="zt-verteilt ok">✓ komplett verteilt</span>`
+        : (a.offen > 0 ? `<span class="zt-verteilt">${dauerText(a.offen)} noch nicht verteilt</span>`
+                       : `<span class="zt-verteilt">${dauerText(-a.offen)} zu viel verteilt</span>`)) : '';
+    const darf = !w.gesperrt || adminSicht;
     teile.push(`<div class="zt-tagblock ${istHeute?'heute':''}">
-      <div class="zt-taghead"><span>${WOCHENTAGE[d.getDay()]} ${datumKurz(d)}</span>
-        <span class="zt-taginfo">${warn}${pauseHinweis}<strong>${a.netto ? dauerText(a.netto) : '—'}</strong></span></div>
-      ${tagStempel.length ? tagStempel.map(stempelZeile).join('') : '<p class="subtitle" style="margin:4px 0 8px;">Noch keine Stempel.</p>'}
+      <div class="zt-taghead"><span><span class="zt-ampel ${a.ampel}" title="${AMPEL_TEXT[a.ampel]}"></span>${WOCHENTAGE[d.getDay()]} ${datumKurz(d)}</span>
+        <span class="zt-taginfo">${a.fehlt ? '<span class="zt-warn">Stempel fehlt</span>' : (a.laeuft ? '<span class="zt-pause">läuft …</span>' : '')}${pauseHinweis}<strong>${a.netto ? dauerText(a.netto) : '—'}</strong></span></div>
+      ${tagStempel.length ? tagStempel.map(s => stempelZeile(s, darf && !adminSicht)).join('') : '<p class="subtitle" style="margin:4px 0 8px;">Noch keine Stempel.</p>'}
+      ${korrekturListeHtml(a, darf && !adminSicht)}
+      ${verteilungListeHtml(a)}
+      ${offenText ? `<div class="zt-offenzeile">${offenText}</div>` : ''}
+      ${darf && !zukunft ? `<div class="zt-tagaktionen">
+          ${(a.netto || a.zeilen.length) && !a.laeuft ? `<button type="button" class="abn-btn primary zt-klein" data-verteilen="${key}">${a.zeilen.length ? 'Verteilung ändern' : 'Tag verteilen'}</button>` : ''}
+          ${!adminSicht ? `<button type="button" class="zt-link" data-korr-neu="${key}">Fehlenden Stempel melden</button>` : ''}
+        </div>` : ''}
+      <div class="zt-korrform" id="ztKorr-${key}"></div>
     </div>`);
   }
-  const soll = Number(ich && ich.soll_wochenstunden || 40) * 60;
-  return `${teile.join('') || '<p class="subtitle">Keine Stempel in dieser Woche.</p>'}
+  const wa = wochenAmpel(ampeln);
+  const soll = Number((adminSicht ? (w.soll || 40) : (ich && ich.soll_wochenstunden)) || 40) * 60;
+  return `
+    ${w.gesperrt ? '<div class="zt-gesperrt">🔒 Woche abgeschlossen (Sonntag 23:59). Änderungen nur noch übers Büro.</div>'
+      : `<div class="zt-wochenstatus ${wa}"><span class="zt-ampel ${wa}"></span>${wa === 'gruen' ? 'Woche komplett – danke!' : (wa === 'rot' ? 'Es fehlt ein Stempel – bitte Korrektur beantragen' : (wa === 'gelb' ? 'Noch nicht alles verteilt – bis Sonntag 23:59' : 'Noch keine Zeiten diese Woche'))}</div>`}
+    ${teile.join('') || '<p class="subtitle">Keine Stempel in dieser Woche.</p>'}
     <div class="zt-summenzeile"><span>Woche gesamt (nach Pause)</span><strong>${dauerText(gesamt)}</strong></div>
-    <p class="subtitle" style="margin:6px 0 8px;">Soll: ${dauerText(soll)} · Pausenregel: über 6 Std. am Tag werden automatisch 45 Min. abgezogen. Unter 6 Std. wird nichts abgezogen – gemachte Pausen bitte im Büro melden.</p>`;
+    <p class="subtitle" style="margin:6px 0 8px;">Soll: ${dauerText(soll)} · Über 6 Std. am Tag werden automatisch 45 Min. Pause abgezogen. Unter 6 Std. wird nichts abgezogen – eine gemachte Pause trägst du beim Verteilen als „Pause“ ein.</p>`;
+}
+
+/* Knöpfe in einer Wochenansicht verdrahten (eigene Woche oder Admin-Sicht auf einen Mitarbeiter) */
+function verdrahteWoche(box, w, mid, name, adminSicht, neuLaden){
+  box.querySelectorAll('[data-verteilen]').forEach(btn => btn.onclick = ()=>{
+    const key = btn.dataset.verteilen;
+    const a = tagAuswertung(bloecke(w.stempel), key, w.verteilung, w.korrekturen);
+    oeffneEditor({ tag:key, mitarbeiter_id: mid, name, a, gesperrt: w.gesperrt, admin: adminSicht && mid !== (ich && ich.id),
+      heroMoeglich: !!w.hero || !!w.hero_verbunden, zurueck: neuLaden });
+  });
+  box.querySelectorAll('[data-korr-neu]').forEach(btn => btn.onclick = ()=> korrekturForm(btn.dataset.korrNeu, null, neuLaden));
+  box.querySelectorAll('[data-korr-stempel]').forEach(btn => btn.onclick = ()=>{
+    const s = w.stempel.find(x => x.id === btn.dataset.korrStempel);
+    if(s) korrekturForm(tagKey(s.zeit), s, neuLaden);
+  });
+  box.querySelectorAll('[data-korr-zurueck]').forEach(btn => btn.onclick = async ()=>{
+    try{ await api('korrektur_zurueckziehen', { id: btn.dataset.korrZurueck }); showToast('Zurückgezogen'); neuLaden(); }
+    catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+  });
+}
+
+function korrekturForm(key, stempel, neuLaden){
+  const box = el('ztKorr-' + key);
+  if(!box) return;
+  const zeitVor = stempel ? uhrzeit(stempel.zeit) : '';
+  box.innerHTML = `<div class="zt-korrbox">
+      <h4>${stempel ? 'Stempel korrigieren' : 'Fehlenden Stempel melden'}</h4>
+      <div class="zt-nachtrag-felder">
+        <select id="ztKTyp-${key}" ${stempel?'disabled':''}>
+          <option value="kommen" ${stempel && stempel.typ==='kommen'?'selected':''}>Kommen</option>
+          <option value="gehen" ${stempel && stempel.typ==='gehen'?'selected':''}>Gehen</option></select>
+        <input type="time" id="ztKZeit-${key}" value="${zeitVor}">
+        <input id="ztKGrund-${key}" placeholder="Grund, z. B. vergessen zu stempeln">
+        <button type="button" class="abn-btn primary" id="ztKOk-${key}">Beantragen</button>
+      </div>
+      <button type="button" class="zt-link" id="ztKAbbruch-${key}">Abbrechen</button>
+    </div>`;
+  el('ztKAbbruch-' + key).onclick = ()=>{ box.innerHTML = ''; };
+  el('ztKOk-' + key).onclick = async ()=>{
+    const z = /^(\d{2}):(\d{2})$/.exec(el('ztKZeit-' + key).value);
+    if(!z){ showToast('Bitte Uhrzeit eingeben'); return; }
+    const zeit = new Date(key + 'T00:00:00'); zeit.setHours(+z[1], +z[2], 0, 0);
+    try{
+      await api('korrektur_stellen', {
+        stempel_id: stempel ? stempel.id : undefined,
+        typ: stempel ? stempel.typ : el('ztKTyp-' + key).value,
+        zeit: zeit.toISOString(), grund: el('ztKGrund-' + key).value.trim(),
+      });
+      showToast('Korrektur beantragt – das Büro bestätigt sie');
+      neuLaden();
+    }catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+  };
+  box.scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+/* ============================================================
+   TAG VERTEILEN (Kunde, Ort, Stunden)
+   ============================================================ */
+function oeffneEditor(opts){
+  editor = Object.assign({}, opts, {
+    zeilen: opts.a.zeilen.map(v => ({ art:v.art, kunde:v.kunde || '', ort:v.ort || '', minuten:v.minuten, hero_termin_id:v.hero_termin_id || null })),
+    termine: null, terminHinweis: '',
+  });
+  setWide(false);
+  renderEditor();
+  if(editor.heroMoeglich && !editor.admin) ladeTermine();
+}
+
+async function ladeTermine(){
+  const ed = editor;
+  try{
+    const r = await api('hero_termine', { tag: ed.tag });
+    if(editor !== ed) return;
+    ed.termine = r.termine || [];
+    ed.terminHinweis = r.hinweis || '';
+    // Noch nichts eingetragen? Dann die Termine des Tages schon als Zeilen vorbereiten (Stunden trägt der Monteur ein)
+    if(!ed.zeilen.length && ed.termine.length){
+      ed.zeilen = ed.termine.map(t => ({ art:'kunde', kunde:t.kunde, ort:t.ort, minuten:0, hero_termin_id:t.hero_termin_id }));
+    }
+  }catch(e){
+    if(editor !== ed) return;
+    ed.termine = []; ed.terminHinweis = 'Hero-Termine konnten nicht geladen werden: ' + e.message;
+  }
+  editorZeilenLesen();
+  renderEditor();
+}
+
+function editorZeilenLesen(){
+  if(!editor || !el('ztEdZeilen')) return;
+  editor.zeilen.forEach((z, i)=>{
+    const k = el('ztEdKunde-' + i), o = el('ztEdOrt-' + i), h = el('ztEdStd-' + i);
+    if(k) z.kunde = k.value;
+    if(o) z.ort = o.value;
+    if(h){ const m = parseStunden(h.value); z.minuten = isNaN(m) ? 0 : m; z._roh = h.value; }
+  });
+}
+
+function editorSummen(){
+  const a = editor.a;
+  const pause = a.brutto > PAUSE_AB_MIN ? 0 : editor.zeilen.filter(z => z.art === 'pause').reduce((s,z)=> s + (z.minuten||0), 0);
+  const nettoNeu = a.brutto > PAUSE_AB_MIN ? a.brutto - PAUSE_MIN : Math.max(0, a.brutto - pause);
+  const verteilt = editor.zeilen.filter(z => z.art !== 'pause').reduce((s,z)=> s + (z.minuten||0), 0);
+  return { netto: nettoNeu, verteilt, offen: nettoNeu - verteilt, pause };
+}
+
+function renderEditor(){
+  const ed = editor;
+  const d = new Date(ed.tag + 'T00:00:00');
+  const kurz = ed.a.brutto <= PAUSE_AB_MIN;
+  const termineHtml = ed.termine === null && ed.heroMoeglich && !ed.admin ? '<p class="subtitle">Termine aus Hero werden geladen …</p>'
+    : (ed.termine && ed.termine.length ? `<div class="zt-termine"><div class="zt-termine-kopf">Deine Termine laut Plantafel – antippen zum Übernehmen:</div>
+        ${ed.termine.map((t,i) => {
+          const drin = ed.zeilen.some(z => z.hero_termin_id === t.hero_termin_id);
+          return `<button type="button" class="zt-termin ${drin?'drin':''}" data-termin="${i}" ${drin?'disabled':''}>
+            <strong>${escapeHtml(t.kunde || t.titel)}</strong>${t.ort ? ' · ' + escapeHtml(t.ort) : ''}
+            <span>${t.ganztags ? 'ganztags' : uhrzeit(t.start) + '–' + uhrzeit(t.end)}${drin ? ' · übernommen' : ''}</span></button>`; }).join('')}
+      </div>` : (ed.terminHinweis ? `<p class="subtitle">${escapeHtml(ed.terminHinweis)}</p>` : ''));
+  el('mainContent').innerHTML = `
+    <div class="section">
+      <div class="section-header"><h3>${ed.admin ? escapeHtml(ed.name) + ' · ' : ''}${WOCHENTAGE[d.getDay()]} ${datumKurz(d)} verteilen</h3>
+        <button type="button" class="zt-link" id="ztEdZurueck">Abbrechen</button></div>
+      <div class="section-body">
+        <div class="zt-edinfo">Gestempelt: <strong>${dauerText(ed.a.brutto)}</strong>
+          ${kurz ? ' · unter 6 Std. → keine automatische Pause' : ' · −45 Min. Pause'}</div>
+        ${termineHtml}
+        <div id="ztEdZeilen">
+          ${ed.zeilen.map((z,i) => editorZeileHtml(z,i)).join('') || '<p class="subtitle">Noch keine Einträge – unten hinzufügen.</p>'}
+        </div>
+        <div class="zt-edplus">
+          ${Object.keys(ARTEN).filter(k => k !== 'pause' || kurz).map(k => `<button type="button" class="zt-plus" data-plus="${k}">+ ${ARTEN[k].label}</button>`).join('')}
+        </div>
+        <div class="zt-edsumme" id="ztEdSumme"></div>
+        ${ed.admin ? `<div class="field" style="margin-top:12px;"><label>Grund der Änderung (Pflicht, für ${escapeHtml(ed.name)} sichtbar)</label><input id="ztEdGrund"></div>` : ''}
+        ${ed.gesperrt && ed.admin ? '<p class="subtitle">Diese Woche ist für den Mitarbeiter schon abgeschlossen – du änderst als Büro.</p>' : ''}
+        <button type="button" class="abn-btn primary" id="ztEdSpeichern">Speichern</button>
+        <p class="subtitle" style="margin:8px 0 0;">Stunden z. B. als 2 oder 1,5 oder 1:45 eingeben. Fahrzeit zum Kunden gehört zum Kunden. Du kannst auch speichern, wenn noch etwas offen ist.</p>
+      </div>
+    </div>`;
+  editorSummeZeigen();
+  el('ztEdZurueck').onclick = ()=>{ editor = null; ed.zurueck(); };
+  el('ztEdZeilen').addEventListener('input', ()=>{ editorZeilenLesen(); editorSummeZeigen(); });
+  el('ztEdZeilen').querySelectorAll('[data-weg]').forEach(b => b.onclick = ()=>{
+    editorZeilenLesen(); ed.zeilen.splice(+b.dataset.weg, 1); renderEditor();
+  });
+  el('ztEdZeilen').querySelectorAll('[data-rest]').forEach(b => b.onclick = ()=>{
+    editorZeilenLesen();
+    const i = +b.dataset.rest, z = ed.zeilen[i];
+    const s = editorSummen();
+    const rest = Math.max(0, s.offen + (z.art === 'pause' ? 0 : (z.minuten||0)));
+    z.minuten = Math.round(rest/15)*15 || rest; z._roh = null;
+    renderEditor();
+  });
+  document.querySelectorAll('[data-plus]').forEach(b => b.onclick = ()=>{
+    editorZeilenLesen();
+    ed.zeilen.push({ art:b.dataset.plus, kunde:'', ort:'', minuten:0, hero_termin_id:null });
+    renderEditor();
+    const i = ed.zeilen.length - 1;
+    const f = el(b.dataset.plus === 'kunde' ? 'ztEdKunde-' + i : 'ztEdStd-' + i);
+    if(f) f.focus();
+  });
+  document.querySelectorAll('[data-termin]').forEach(b => b.onclick = ()=>{
+    editorZeilenLesen();
+    const t = ed.termine[+b.dataset.termin];
+    ed.zeilen.push({ art:'kunde', kunde:t.kunde, ort:t.ort, minuten:0, hero_termin_id:t.hero_termin_id });
+    renderEditor();
+  });
+  el('ztEdSpeichern').onclick = editorSpeichern;
+}
+
+function editorZeileHtml(z, i){
+  const art = ARTEN[z.art] || ARTEN.sonstiges;
+  const std = z._roh != null ? z._roh : (z.minuten ? stundenText(z.minuten) : '');
+  return `<div class="zt-edzeile">
+    <div class="zt-edart">${art.icon} ${art.label}</div>
+    ${z.art === 'kunde' ? `
+      <input id="ztEdKunde-${i}" class="zt-edkunde" placeholder="Kunde, z. B. Müller" value="${escapeHtml(z.kunde)}">
+      <input id="ztEdOrt-${i}" class="zt-edort" placeholder="Ort" value="${escapeHtml(z.ort)}">` : '<div class="zt-edleer"></div>'}
+    <div class="zt-edstd"><input id="ztEdStd-${i}" inputmode="decimal" placeholder="Std." value="${escapeHtml(std)}"><span>h</span></div>
+    <div class="zt-edknoepfe">
+      <button type="button" class="zt-link zt-mini" data-rest="${i}" title="Rest eintragen">Rest</button>
+      <button type="button" class="zt-link zt-rot zt-mini" data-weg="${i}" title="Entfernen">✕</button>
+    </div>
+  </div>`;
+}
+
+function editorSummeZeigen(){
+  const box = el('ztEdSumme');
+  if(!box) return;
+  const s = editorSummen();
+  const ok = Math.abs(s.offen) < VERTEIL_TOLERANZ;
+  box.className = 'zt-edsumme ' + (ok ? 'ok' : 'offen');
+  box.innerHTML = `<span>Arbeitszeit ${dauerText(s.netto)} · verteilt ${dauerText(s.verteilt)}</span>
+    <strong>${ok ? '✓ passt' : (s.offen > 0 ? 'offen: ' + dauerText(s.offen) : 'zu viel: ' + dauerText(-s.offen))}</strong>`;
+}
+
+async function editorSpeichern(){
+  editorZeilenLesen();
+  const ed = editor;
+  const leer = ed.zeilen.find(z => !(z.minuten > 0));
+  if(leer){ showToast('Bitte bei jedem Eintrag die Stunden angeben (oder Eintrag entfernen)'); return; }
+  const ohneKunde = ed.zeilen.find(z => z.art === 'kunde' && !String(z.kunde).trim());
+  if(ohneKunde){ showToast('Bitte bei jedem Kundeneintrag den Kunden angeben'); return; }
+  const daten = {
+    tag: ed.tag,
+    zeilen: ed.zeilen.map(z => ({ art:z.art, kunde:z.kunde, ort:z.ort, minuten:z.minuten, hero_termin_id:z.hero_termin_id })),
+  };
+  if(ed.admin){ daten.mitarbeiter_id = ed.mitarbeiter_id; daten.grund = (el('ztEdGrund') ? el('ztEdGrund').value.trim() : ''); }
+  try{
+    await api('verteilung_speichern', daten);
+    const s = editorSummen();
+    showToast(Math.abs(s.offen) < VERTEIL_TOLERANZ ? 'Gespeichert – Tag ist komplett' : 'Gespeichert – noch ' + dauerText(Math.abs(s.offen)) + (s.offen > 0 ? ' offen' : ' zu viel'));
+    editor = null;
+    ed.zurueck();
+  }catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
 }
 
 async function buchen(){
@@ -7601,7 +7953,7 @@ async function buchen(){
 /* ============================================================
    VERWALTUNG (Admin, für PC gedacht)
    ============================================================ */
-function renderAdmin(){
+function renderAdmin(auswahl){
   setWide(true);
   if(anlernTimer && adminTab !== 'mitarbeiter'){ clearInterval(anlernTimer); anlernTimer = null; }
   el('mainContent').innerHTML = `
@@ -7616,7 +7968,7 @@ function renderAdmin(){
     <div id="ztAdminInhalt"><p class="subtitle">Lade …</p></div>`;
   el('ztZuMein').onclick = ()=>{ ansicht = 'mein'; if(anlernTimer){ clearInterval(anlernTimer); anlernTimer=null; } render(); };
   document.querySelectorAll('.zt-tabs [data-tab]').forEach(b => b.onclick = ()=>{ adminTab = b.dataset.tab; renderAdmin(); });
-  if(adminTab === 'woche') adminWoche();
+  if(adminTab === 'woche') adminWoche(auswahl);
   else if(adminTab === 'mitarbeiter') adminMitarbeiter();
   else adminTerminal();
 }
@@ -7628,43 +7980,67 @@ async function ladeMitarbeiter(){
 }
 
 /* ---------- Wochenübersicht ---------- */
-async function adminWoche(){
-  const von = adminMontag, bis = plusTage(von, 7);
+let adminDaten = null;
+async function adminWoche(auswahl){
+  const von = adminMontag;
   const box = el('ztAdminInhalt');
   try{
-    const [ma, st] = await Promise.all([ ladeMitarbeiter(), api('stempel_liste', { von: von.toISOString(), bis: bis.toISOString() }) ]);
+    const [ma, w, ko] = await Promise.all([ ladeMitarbeiter(), api('woche_alle', { montag: tagKey(von) }), api('korrekturen_offen') ]);
     if(!el('ztAdminInhalt')) return;
+    adminDaten = { w, ko: ko.korrekturen };
+    const name = id => (ma.mitarbeiter.find(m => m.id === id) || {}).name || '?';
     const tage = [...Array(7)].map((_,i)=> plusTage(von,i));
-    const aktive = ma.mitarbeiter.filter(m => m.aktiv || st.stempel.some(s => s.mitarbeiter_id === m.id));
+    const aktive = ma.mitarbeiter.filter(m => m.aktiv || w.stempel.some(s => s.mitarbeiter_id === m.id));
+    const nichtGruen = [];
     const zeilen = aktive.map(m=>{
-      const eigene = st.stempel.filter(s => s.mitarbeiter_id === m.id);
+      const eigene = w.stempel.filter(s => s.mitarbeiter_id === m.id);
+      const vt = w.verteilung.filter(v => v.mitarbeiter_id === m.id);
+      const kr = w.korrekturen.filter(k => k.mitarbeiter_id === m.id);
       const bl = bloecke(eigene);
-      let summe = 0;
+      let summe = 0; const ampeln = [];
       const zellen = tage.map(d=>{
-        const key = tagKey(d), a = tagAuswertung(bl, key);
-        summe += a.netto;
-        const hat = eigene.some(s => tagKey(s.zeit) === key);
-        const cls = a.fehlt ? 'rot' : (a.laeuft ? 'laeuft' : (hat ? 'ok' : 'leer'));
-        const txt = a.fehlt ? (a.netto ? dauerText(a.netto) : '!') : (a.laeuft ? 'läuft' : (a.netto ? dauerText(a.netto).replace(' h','') : '—'));
-        return `<td class="zt-zelle ${cls}" data-ma="${m.id}" data-tag="${key}" title="Details">${txt}</td>`;
+        const key = tagKey(d), a = tagAuswertung(bl, key, vt, kr);
+        summe += a.netto; ampeln.push(a.ampel);
+        const txt = a.fehlt ? (a.netto ? dauerText(a.netto).replace(' h','') : '!') : (a.laeuft ? 'läuft' : (a.netto ? dauerText(a.netto).replace(' h','') : (a.zeilen.length ? '0:00' : '—')));
+        return `<td class="zt-zelle ${a.ampel}" data-ma="${m.id}" data-tag="${key}" title="${AMPEL_TEXT[a.ampel]}">${txt}</td>`;
       }).join('');
+      const wa = wochenAmpel(ampeln);
+      if(wa === 'rot' || wa === 'gelb') nichtGruen.push(`<span class="zt-ng ${wa}">${escapeHtml(m.name)}</span>`);
       const soll = Number(m.soll_wochenstunden || 0) * 60;
-      return `<tr><th class="zt-ma">${escapeHtml(m.name)}</th>${zellen}<td class="zt-summe-zelle">${dauerText(summe)}<span>Soll ${dauerText(soll)}</span></td></tr>`;
+      return `<tr><th class="zt-ma"><span class="zt-ampel ${wa}"></span>${escapeHtml(m.name)}</th>${zellen}<td class="zt-summe-zelle">${dauerText(summe)}<span>Soll ${dauerText(soll)}</span></td></tr>`;
     }).join('');
+    const korrHtml = ko.korrekturen.length ? `
+      <div class="section">
+        <div class="section-header"><h3>Offene Korrekturanträge (${ko.korrekturen.length})</h3></div>
+        <div class="section-body">
+          ${ko.korrekturen.map(k => {
+            const d = new Date(k.zeit);
+            return `<div class="zt-antrag">
+              <div><strong>${escapeHtml(name(k.mitarbeiter_id))}</strong> · ${WOCHENTAGE[d.getDay()]} ${datumKurz(d)} · ${k.typ === 'kommen' ? 'Kommen' : 'Gehen'} <strong>${uhrzeit(k.zeit)}</strong>${k.stempel_id ? ' (ersetzt vorhandenen Stempel)' : ' (fehlender Stempel)'}
+              <div class="subtitle" style="margin:2px 0 0;">Grund: ${escapeHtml(k.grund)}</div></div>
+              <div class="zt-antrag-knoepfe">
+                <button type="button" class="abn-btn primary zt-klein" data-ja="${k.id}">Genehmigen</button>
+                <button type="button" class="abn-btn light zt-klein" data-nein="${k.id}">Ablehnen</button>
+              </div></div>`; }).join('')}
+        </div>
+      </div>` : '';
     box.innerHTML = `
+      ${korrHtml}
       <div class="section">
         <div class="section-header">
           <button type="button" class="zt-nav" id="ztWPrev">‹</button>
-          <h3 style="flex:1;text-align:center;">KW ${kw(von)} · ${datumKurz(von)}–${datumKurz(plusTage(von,6))}${von.getFullYear()}</h3>
+          <h3 style="flex:1;text-align:center;">KW ${kw(von)} · ${datumKurz(von)}–${datumKurz(plusTage(von,6))}${von.getFullYear()} ${w.gesperrt ? '🔒' : ''}</h3>
           <button type="button" class="zt-nav" id="ztWHeute" title="Aktuelle Woche">●</button>
           <button type="button" class="zt-nav" id="ztWNext">›</button>
         </div>
         <div class="section-body zt-tabelle-wrap">
+          ${nichtGruen.length ? `<div class="zt-nichtgruen">Noch nicht fertig: ${nichtGruen.join(' ')}</div>` : (zeilen ? '<div class="zt-nichtgruen ok">✓ Alle sind für diese Woche fertig.</div>' : '')}
           <table class="zt-tabelle">
             <thead><tr><th></th>${tage.map(d=>`<th class="${tagKey(d)===tagKey(new Date())?'heute':''}">${WOCHENTAGE[d.getDay()]}<br><small>${datumKurz(d)}</small></th>`).join('')}<th>Woche</th></tr></thead>
             <tbody>${zeilen || '<tr><td colspan="9" class="subtitle">Noch keine Mitarbeiter.</td></tr>'}</tbody>
           </table>
-          <p class="subtitle" style="margin:10px 0 6px;">Stunden nach Pausenabzug (über 6 Std./Tag −45 Min.). <span class="zt-legende rot">rot</span> = Stempel fehlt · Feld anklicken für Details, Nachtragen und Stornieren.</p>
+          <p class="subtitle" style="margin:10px 0 6px;">Stunden nach Pause. <span class="zt-legende rot">rot</span> Stempel fehlt · <span class="zt-legende gelb">gelb</span> nicht fertig verteilt oder Antrag offen · <span class="zt-legende gruen">grün</span> erledigt. Feld anklicken für Details.
+          ${w.hero_verbunden ? '' : ' · Hero ist noch nicht verbunden (Termine werden noch nicht vorgeschlagen).'}</p>
         </div>
       </div>
       <div id="ztTagDetail"></div>`;
@@ -7674,24 +8050,54 @@ async function adminWoche(){
     box.querySelectorAll('.zt-zelle').forEach(td => td.onclick = ()=>{
       box.querySelectorAll('.zt-zelle.sel').forEach(x=>x.classList.remove('sel'));
       td.classList.add('sel');
-      tagDetail(td.dataset.ma, td.dataset.tag, st.stempel);
+      tagDetail(td.dataset.ma, td.dataset.tag);
     });
+    box.querySelectorAll('[data-ja]').forEach(b => b.onclick = ()=> entscheiden(b.dataset.ja, true));
+    box.querySelectorAll('[data-nein]').forEach(b => b.onclick = ()=> entscheiden(b.dataset.nein, false));
+    if(auswahl){
+      const td = box.querySelector(`.zt-zelle[data-ma="${auswahl.ma}"][data-tag="${auswahl.tag}"]`);
+      if(td){ td.classList.add('sel'); tagDetail(auswahl.ma, auswahl.tag); }
+    }
   }catch(e){
     if(sitzungAbgelaufen(e)) return;
     box.innerHTML = `<p class="zt-fehlerbox">${escapeHtml(e.message)}</p>`;
   }
 }
 
-function tagDetail(mid, key, alleStempel){
+async function entscheiden(id, genehmigt){
+  let antwort = '';
+  if(!genehmigt){
+    antwort = prompt('Grund für die Ablehnung (sieht der Mitarbeiter):');
+    if(antwort === null) return;
+    if(antwort.trim().length < 3){ showToast('Bitte kurz begründen'); return; }
+  }
+  try{ await api('korrektur_entscheiden', { id, genehmigt, antwort: antwort.trim() }); showToast(genehmigt ? 'Genehmigt – Stempel eingetragen' : 'Abgelehnt'); adminWoche(); }
+  catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+}
+
+function tagDetail(mid, key){
+  const w = adminDaten.w;
   const m = maCache.find(x => x.id === mid) || { name:'?' };
-  const liste = alleStempel.filter(s => s.mitarbeiter_id === mid && tagKey(s.zeit) === key);
+  const eigene = w.stempel.filter(s => s.mitarbeiter_id === mid);
+  const vt = w.verteilung.filter(v => v.mitarbeiter_id === mid);
+  const kr = w.korrekturen.filter(k => k.mitarbeiter_id === mid);
+  const a = tagAuswertung(bloecke(eigene), key, vt, kr);
+  const liste = eigene.filter(s => tagKey(s.zeit) === key);
   const d = new Date(key + 'T00:00:00');
+  const zurueck = ()=>{ ansicht = 'admin'; adminTab = 'woche'; renderAdmin({ ma: mid, tag: key }); };
   const box = el('ztTagDetail');
   box.innerHTML = `
     <div class="section">
-      <div class="section-header"><h3>${escapeHtml(m.name)} · ${WOCHENTAGE[d.getDay()]} ${datumKurz(d)}</h3></div>
+      <div class="section-header"><h3><span class="zt-ampel ${a.ampel}"></span>${escapeHtml(m.name)} · ${WOCHENTAGE[d.getDay()]} ${datumKurz(d)}</h3>
+        <strong>${a.netto ? dauerText(a.netto) : '—'}</strong></div>
       <div class="section-body">
-        ${liste.length ? liste.map(s => `<div class="zt-detailzeile">${stempelZeile(s)}${s.storniert ? '' : `<button type="button" class="zt-link zt-rot" data-storno="${s.id}">Stornieren</button>`}</div>`).join('') : '<p class="subtitle">Keine Stempel an diesem Tag.</p>'}
+        ${liste.length ? liste.map(s => `<div class="zt-detailzeile">${stempelZeile(s, false)}${s.storniert ? '' : `<button type="button" class="zt-link zt-rot" data-storno="${s.id}">Stornieren</button>`}</div>`).join('') : '<p class="subtitle">Keine Stempel an diesem Tag.</p>'}
+        ${korrekturListeHtml(a, false)}
+        <div class="zt-detail-vt">
+          <h4>Verteilung ${a.netto && !a.laeuft ? (Math.abs(a.offen) < VERTEIL_TOLERANZ ? '<span class="zt-verteilt ok">✓ komplett</span>' : `<span class="zt-verteilt">${a.offen > 0 ? dauerText(a.offen) + ' offen' : dauerText(-a.offen) + ' zu viel'}</span>`) : ''}</h4>
+          ${verteilungListeHtml(a) || '<p class="subtitle">Noch nichts verteilt.</p>'}
+          <button type="button" class="abn-btn light zt-klein" id="ztVtBearb">Verteilung bearbeiten</button>
+        </div>
         <div class="zt-nachtrag">
           <h4>Stempel nachtragen</h4>
           <div class="zt-nachtrag-felder">
@@ -7707,7 +8113,7 @@ function tagDetail(mid, key, alleStempel){
   box.querySelectorAll('[data-storno]').forEach(b => b.onclick = async ()=>{
     const grund = prompt('Grund für die Stornierung:');
     if(!grund || grund.trim().length < 3){ if(grund !== null) showToast('Bitte einen Grund angeben'); return; }
-    try{ await api('stempel_storno', { id: b.dataset.storno, grund: grund.trim() }); showToast('Storniert'); adminWoche(); }
+    try{ await api('stempel_storno', { id: b.dataset.storno, grund: grund.trim() }); showToast('Storniert'); adminWoche({ ma: mid, tag: key }); }
     catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
   });
   el('ztNOk').onclick = async ()=>{
@@ -7716,9 +8122,11 @@ function tagDetail(mid, key, alleStempel){
     const zeit = new Date(key + 'T00:00:00'); zeit.setHours(+z[1], +z[2], 0, 0);
     try{
       await api('stempel_neu', { mitarbeiter_id: mid, typ: el('ztNTyp').value, zeit: zeit.toISOString(), grund: el('ztNGrund').value.trim() });
-      showToast('Eingetragen'); adminWoche();
+      showToast('Eingetragen'); adminWoche({ ma: mid, tag: key });
     }catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
   };
+  el('ztVtBearb').onclick = ()=> oeffneEditor({ tag:key, mitarbeiter_id: mid, name: m.name, a, gesperrt: w.gesperrt,
+    admin: mid !== ich.id, heroMoeglich: false, zurueck });
   box.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
@@ -7762,6 +8170,7 @@ async function adminMitarbeiter(bearbeitenId){
               <option value="monteur" ${edit.rolle==='monteur'?'selected':''}>Mitarbeiter (sieht nur eigene Zeiten)</option>
               <option value="admin" ${edit.rolle==='admin'?'selected':''}>Admin (Büro – darf alles)</option></select></div>
             <div class="field"><label>Sollstunden pro Woche</label><input id="ztESoll" type="number" min="0" max="60" step="0.5" value="${edit.soll_wochenstunden}"></div>
+            ${r.hero_verbunden ? `<div class="field"><label>Hero-Mitarbeiter <span class="hint">— für die Termin-Vorschläge</span></label><select id="ztEHero"><option value="">automatisch (nach Vorname)</option>${edit.hero_user_id ? `<option value="${escapeHtml(edit.hero_user_id)}" selected>Hero-ID ${escapeHtml(edit.hero_user_id)}</option>` : ''}</select></div>` : ''}
             <div class="field"><label>${edit.id ? 'Neue PIN <span class="hint">— leer lassen = unverändert</span>' : 'PIN (4 Ziffern)'}</label><input id="ztEPin" inputmode="numeric" maxlength="4" autocomplete="off"></div>
             ${edit.id ? `<label class="consent-check"><input type="checkbox" id="ztEAktiv" ${edit.aktiv?'checked':''}><span><span class="cc-title">Aktiv</span><span class="cc-text">Deaktivierte Mitarbeiter können sich nicht mehr anmelden und nicht stempeln. Ihre Zeiten bleiben erhalten.</span></span></label>` : ''}
           </div>
@@ -7794,11 +8203,21 @@ async function adminMitarbeiter(bearbeitenId){
           soll_wochenstunden: Number(el('ztESoll').value),
           pin: el('ztEPin').value.trim() || undefined,
           aktiv: el('ztEAktiv') ? el('ztEAktiv').checked : true,
+          hero_user_id: el('ztEHero') ? el('ztEHero').value : undefined,
         };
         try{ await api('ma_speichern', daten); showToast('Gespeichert'); adminMitarbeiter(); }
         catch(e){ if(!sitzungAbgelaufen(e)) el('ztEFehler').textContent = e.message; }
       };
       if(bearbeitenId) el('ztEditBox').scrollIntoView({ behavior:'smooth', block:'start' });
+      if(el('ztEHero')){
+        api('hero_partner').then(hp => {
+          const sel = el('ztEHero'); if(!sel) return;
+          const akt = edit.hero_user_id || '';
+          sel.innerHTML = '<option value="">automatisch (nach Vorname)</option>' + (hp.partner || []).map(p =>
+            `<option value="${escapeHtml(p.id)}" ${p.id === akt ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')
+            + (akt && !(hp.partner || []).some(p => p.id === akt) ? `<option value="${escapeHtml(akt)}" selected>Hero-ID ${escapeHtml(akt)}</option>` : '');
+        }).catch(()=>{});
+      }
     }
     // Während eine Chip-Zuweisung läuft: alle 3 s nachsehen, ob der Chip angekommen ist
     if(anlernTimer){ clearInterval(anlernTimer); anlernTimer = null; }
@@ -7956,6 +8375,7 @@ function startTerminal(){
         ton(true);
         const h = new Date().getHours(); const gruss = h < 11 ? 'Guten Morgen' : (h < 17 ? 'Hallo' : 'Guten Abend');
         if(r.typ === 'kommen') meldung('kommen', '👋', `${gruss}, ${vorname}!`, `Eingestempelt um ${uhrzeit(r.zeit)} Uhr`, 4000);
+        else if(r.woche_offen_min > 15) meldung('hinweis', '📋', `Schönen Feierabend, ${vorname}!`, `Ausgestempelt um ${uhrzeit(r.zeit)} Uhr – deine Woche ist noch nicht komplett verteilt: ${dauerText(r.woche_offen_min)} offen. Bitte bis Sonntag in der App eintragen.`, 9000);
         else meldung('gehen', '🏁', `Schönen Feierabend, ${vorname}!`, `Ausgestempelt um ${uhrzeit(r.zeit)} Uhr`, 4000);
       } else if(r.ergebnis === 'doppelt'){
         ton(true);

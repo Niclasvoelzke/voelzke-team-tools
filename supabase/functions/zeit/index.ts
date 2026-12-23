@@ -88,7 +88,7 @@ async function neueSitzung(mitarbeiterId: string) {
 
 type MA = {
   id: string; name: string; rolle: string; aktiv: boolean; soll_wochenstunden: number;
-  chip_uid: string | null;
+  chip_uid: string | null; hero_user_id: string | null;
 };
 
 async function nutzerAusToken(token: unknown): Promise<MA> {
@@ -96,7 +96,7 @@ async function nutzerAusToken(token: unknown): Promise<MA> {
   const th = await sha256(token);
   const s = pruefe(await db.from("sitzungen").select("mitarbeiter_id, ablauf, zuletzt_am").eq("token_hash", th).maybeSingle());
   if (!s || new Date(s.ablauf) < new Date()) throw new Fehler("Bitte neu anmelden", 401);
-  const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, soll_wochenstunden, chip_uid").eq("id", s.mitarbeiter_id).maybeSingle());
+  const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, soll_wochenstunden, chip_uid, hero_user_id").eq("id", s.mitarbeiter_id).maybeSingle());
   if (!m || !m.aktiv) throw new Fehler("Zugang deaktiviert", 401);
   if (Date.now() - new Date(s.zuletzt_am).getTime() > 864e5) {
     await db.from("sitzungen").update({
@@ -113,6 +113,117 @@ async function terminalAusToken(token: unknown) {
   if (!t || !t.aktiv) throw new Fehler("Terminal nicht eingerichtet", 401);
   await db.from("terminals").update({ zuletzt_am: new Date().toISOString() }).eq("id", t.id);
   return t as { id: string; name: string };
+}
+
+// ---------- Datum (Europe/Berlin) ----------
+const fmtTag = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" });
+function berlinTag(d: Date | string) { return fmtTag.format(new Date(d)); }
+function plusTageStr(tag: string, n: number) {
+  const d = new Date(tag + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+}
+function montagVonTag(tag: string) {
+  const d = new Date(tag + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10);
+}
+function berlinOffsetMin(d: Date) {
+  const p: Record<string, string> = {};
+  new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    .formatToParts(d).forEach((x) => { p[x.type] = x.value; });
+  const lokal = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return Math.round((lokal - d.getTime()) / 60000);
+}
+function berlinMitternacht(tag: string) {
+  const g = new Date(tag + "T00:00:00Z");
+  return new Date(g.getTime() - berlinOffsetMin(g) * 60000);
+}
+function pruefeTag(v: unknown) {
+  const s = String(v ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Fehler("Tag ungültig");
+  return s;
+}
+// Wochen-Cut: Sonntag 23:59 – ab Montag 0:00 ist die Vorwoche für Mitarbeiter gesperrt
+function istGesperrt(tag: string) { return tag < montagVonTag(berlinTag(new Date())); }
+
+// ---------- Tagesrechnung (wie in der App) ----------
+const PAUSE_AB = 360, PAUSE = 45;
+type St = { typ: string; zeit: string; storniert?: boolean };
+function bruttoProTag(stempel: St[]) {
+  const proTag: Record<string, number> = {};
+  let offen: St | null = null;
+  stempel.filter((s) => !s.storniert).sort((a, b) => a.zeit.localeCompare(b.zeit)).forEach((s) => {
+    if (s.typ === "kommen") { offen = s; return; }
+    if (offen) {
+      const tag = berlinTag(offen.zeit);
+      proTag[tag] = (proTag[tag] ?? 0) + Math.max(0, (new Date(s.zeit).getTime() - new Date(offen.zeit).getTime()) / 60000);
+    }
+    offen = null;
+  });
+  return proTag;
+}
+function offeneMinutenWoche(stempel: St[], verteilung: { tag: string; art: string; minuten: number }[]) {
+  const brutto = bruttoProTag(stempel);
+  let offen = 0;
+  for (const [tag, b] of Object.entries(brutto)) {
+    const zeilen = verteilung.filter((v) => v.tag === tag);
+    const pause = b > PAUSE_AB ? PAUSE : zeilen.filter((v) => v.art === "pause").reduce((s, v) => s + v.minuten, 0);
+    const verteilt = zeilen.filter((v) => v.art !== "pause").reduce((s, v) => s + v.minuten, 0);
+    offen += Math.max(0, b - pause - verteilt);
+  }
+  return Math.round(offen);
+}
+
+// ---------- Hero (nur lesend) ----------
+const HERO = "https://login.hero-software.de/api/external/v7/graphql";
+function heroAktiv() { return !!Deno.env.get("HERO_API_KEY"); }
+async function hero(query: string) {
+  const key = Deno.env.get("HERO_API_KEY");
+  if (!key) throw new Fehler("Hero ist noch nicht verbunden", 503);
+  const r = await fetch(HERO, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({ query }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (d.errors?.length) throw new Error("Hero: " + d.errors.map((e: { message: string }) => e.message).join("; "));
+  return d.data ?? {};
+}
+type HeroEvent = {
+  id: number; title?: string; start: string; end: string; all_day?: boolean; deleted?: boolean;
+  partners?: { id: number; first_name?: string; full_name?: string }[];
+  project_match?: { id: number; project_nr?: string; name?: string; customer?: { full_name?: string; company_name?: string }; address?: { city?: string; street?: string; zipcode?: string } } | null;
+};
+async function heroEvents(von: string, bis: string): Promise<HeroEvent[]> {
+  const s = berlinMitternacht(von).toISOString(), e = berlinMitternacht(bis).toISOString();
+  const felder = (addr: string) =>
+    `id title start end all_day deleted partners { id first_name full_name } project_match { id project_nr name customer { full_name company_name } ${addr} }`;
+  const q = (addr: string) => `{ calendar_events(start: ${JSON.stringify(s)}, end: ${JSON.stringify(e)}, first: 500) { ${felder(addr)} } }`;
+  let d;
+  try { d = await hero(q("address { street city zipcode }")); }
+  catch (err) {
+    if (err instanceof Fehler) throw err;
+    d = await hero(q("")); // Adressfelder heißen evtl. anders – dann ohne Ort
+  }
+  return (d.calendar_events ?? []).filter((ev: HeroEvent) => !ev.deleted);
+}
+function heroZuTermin(ev: HeroEvent) {
+  const pm = ev.project_match;
+  const kunde = pm?.customer?.company_name || pm?.customer?.full_name || "";
+  return {
+    hero_termin_id: String(ev.id),
+    titel: ev.title || pm?.name || "",
+    kunde: kunde || ev.title || "",
+    ort: pm?.address?.city || "",
+    projekt: pm?.project_nr || "",
+    start: ev.start, end: ev.end, ganztags: !!ev.all_day,
+  };
+}
+function findePartner(events: HeroEvent[], name: string) {
+  const n = name.trim().toLowerCase();
+  const kandidaten = new Map<number, string>();
+  events.forEach((ev) => (ev.partners ?? []).forEach((p) => {
+    const fn = (p.first_name ?? "").trim().toLowerCase(), full = (p.full_name ?? "").trim().toLowerCase();
+    if (fn === n || full === n || full.startsWith(n + " ")) kandidaten.set(p.id, p.full_name ?? "");
+  }));
+  return kandidaten.size === 1 ? [...kandidaten.keys()][0] : null;
 }
 
 // ---------- Stempel-Logik ----------
@@ -139,6 +250,56 @@ async function stempeln(mid: string, extra: Record<string, unknown>) {
 
 // ---------- Aktionen ----------
 type Body = Record<string, unknown>;
+
+const STEMPEL_FELDER = "id, mitarbeiter_id, typ, zeit, gebucht_um, quelle, lat, lng, genauigkeit, standort_fehler, grund, storniert, storniert_grund, storniert_am";
+async function wocheDaten(montag: string, mid: string | null) {
+  // Stempel ab Montag 0:00; bis Montag der Folgewoche + 16 h, damit ein Gehen nach Mitternacht am Sonntag noch dazugehört
+  const von = berlinMitternacht(montag).toISOString();
+  const bis = new Date(berlinMitternacht(plusTageStr(montag, 7)).getTime() + OFFEN_MAX_STUNDEN * 36e5).toISOString();
+  let qs = db.from("stempel").select(STEMPEL_FELDER).gte("zeit", von).lt("zeit", bis).order("zeit");
+  let qv = db.from("verteilung").select("id, mitarbeiter_id, tag, art, kunde, ort, minuten, hero_termin_id, notiz, geaendert_von, aenderungsgrund")
+    .gte("tag", montag).lt("tag", plusTageStr(montag, 7)).order("erstellt_am");
+  let qk = db.from("korrekturen").select("id, mitarbeiter_id, stempel_id, typ, zeit, grund, status, antwort, bearbeitet_am, erstellt_am")
+    .gte("zeit", von).lt("zeit", bis).order("zeit");
+  if (mid) { qs = qs.eq("mitarbeiter_id", mid); qv = qv.eq("mitarbeiter_id", mid); qk = qk.eq("mitarbeiter_id", mid); }
+  const [s, v, k] = await Promise.all([qs, qv, qk]);
+  return { montag, stempel: pruefe(s), verteilung: pruefe(v), korrekturen: pruefe(k) };
+}
+
+const ARTEN = ["kunde", "lager", "fahrzeug", "werkstatt", "sonstiges", "pause"];
+async function verteilungSpeichern(ich: MA, b: Body) {
+  const tag = pruefeTag(b.tag);
+  const fuer = b.mitarbeiter_id ? String(b.mitarbeiter_id) : ich.id;
+  const fremd = fuer !== ich.id;
+  if ((fremd || istGesperrt(tag)) && ich.rolle !== "admin") {
+    throw new Fehler(fremd ? "Keine Berechtigung" : "Diese Woche ist abgeschlossen (Sonntag 23:59) – Änderungen nur noch übers Büro", 403);
+  }
+  const grund = String(b.grund ?? "").trim();
+  if (fremd && grund.length < 3) throw new Fehler("Bitte einen Grund für die Änderung angeben");
+  const zeilen = Array.isArray(b.zeilen) ? b.zeilen : [];
+  if (zeilen.length > 30) throw new Fehler("Zu viele Einträge");
+  const t = (v: unknown, max = 120) => String(v ?? "").trim().slice(0, max);
+  const neu = zeilen.map((z: Record<string, unknown>) => {
+    const art = ARTEN.includes(String(z.art)) ? String(z.art) : "kunde";
+    const minuten = Math.round(Number(z.minuten));
+    if (!(minuten > 0 && minuten <= 1440)) throw new Fehler("Bitte bei jedem Eintrag die Stunden angeben");
+    const kunde = t(z.kunde);
+    if (art === "kunde" && !kunde) throw new Fehler("Bitte bei jedem Kundeneintrag den Kunden angeben");
+    return {
+      mitarbeiter_id: fuer, tag, art, minuten,
+      kunde: art === "kunde" ? kunde : null,
+      ort: art === "kunde" ? t(z.ort) || null : null,
+      hero_termin_id: z.hero_termin_id ? t(z.hero_termin_id, 40) : null,
+      notiz: t(z.notiz, 300) || null,
+      geaendert_von: fremd ? ich.id : null,
+      aenderungsgrund: fremd ? grund : null,
+    };
+  });
+  pruefe(await db.from("verteilung").delete().eq("mitarbeiter_id", fuer).eq("tag", tag));
+  if (neu.length) pruefe(await db.from("verteilung").insert(neu));
+  if (fremd || istGesperrt(tag)) await log(ich.id, "verteilung_geaendert", { mitarbeiter_id: fuer, tag, grund, eintraege: neu.length });
+  return { ok: true };
+}
 
 async function oeffentlich(a: string, b: Body) {
   if (a === "namen") {
@@ -208,6 +369,48 @@ async function alsMitarbeiter(a: string, b: Body, ich: MA) {
       .eq("mitarbeiter_id", ich.id).gte("zeit", von.toISOString()).lt("zeit", bis.toISOString()).order("zeit"));
     return { stempel: liste };
   }
+  if (a === "meine_woche") {
+    const montag = montagVonTag(pruefeTag(b.montag));
+    return { ...(await wocheDaten(montag, ich.id)), gesperrt: istGesperrt(montag), hero: heroAktiv() && !!ich.hero_user_id, hero_verbunden: heroAktiv() };
+  }
+  if (a === "hero_termine") {
+    const tag = pruefeTag(b.tag);
+    if (!heroAktiv()) return { termine: [], hinweis: "Hero ist noch nicht verbunden" };
+    const ev = await heroEvents(tag, plusTageStr(tag, 1));
+    let pid = ich.hero_user_id ? Number(ich.hero_user_id) : null;
+    if (!pid) {
+      pid = findePartner(ev, ich.name);
+      if (pid) await db.from("mitarbeiter").update({ hero_user_id: String(pid) }).eq("id", ich.id);
+    }
+    if (!pid) return { termine: [], hinweis: "Du bist noch keinem Hero-Mitarbeiter zugeordnet – bitte im Büro melden" };
+    const termine = ev.filter((e) => (e.partners ?? []).some((p) => p.id === pid))
+      .sort((x, y) => x.start.localeCompare(y.start)).map(heroZuTermin);
+    return { termine };
+  }
+  if (a === "verteilung_speichern") {
+    return await verteilungSpeichern(ich, b);
+  }
+  if (a === "korrektur_stellen") {
+    const grund = String(b.grund ?? "").trim();
+    if (grund.length < 3) throw new Fehler("Bitte kurz begründen");
+    const zeit = datum(b.zeit, "Zeit");
+    if (zeit.getTime() > Date.now() + 5 * 60000) throw new Fehler("Die Zeit liegt in der Zukunft");
+    if (istGesperrt(berlinTag(zeit))) throw new Fehler("Diese Woche ist abgeschlossen – bitte direkt im Büro melden");
+    let stempelId: string | null = null;
+    if (b.stempel_id) {
+      const st = pruefe(await db.from("stempel").select("id, mitarbeiter_id, storniert").eq("id", String(b.stempel_id)).maybeSingle());
+      if (!st || st.mitarbeiter_id !== ich.id || st.storniert) throw new Fehler("Stempel nicht gefunden");
+      stempelId = st.id;
+    }
+    const typ = b.typ === "gehen" ? "gehen" : "kommen";
+    pruefe(await db.from("korrekturen").insert({ mitarbeiter_id: ich.id, stempel_id: stempelId, typ, zeit: zeit.toISOString(), grund }));
+    return { ok: true };
+  }
+  if (a === "korrektur_zurueckziehen") {
+    pruefe(await db.from("korrekturen").update({ status: "zurueckgezogen" })
+      .eq("id", String(b.id ?? "")).eq("mitarbeiter_id", ich.id).eq("status", "offen"));
+    return { ok: true };
+  }
   if (a === "abmelden") {
     await db.from("sitzungen").delete().eq("token_hash", await sha256(String(b.token)));
     return { ok: true };
@@ -218,14 +421,16 @@ async function alsMitarbeiter(a: string, b: Body, ich: MA) {
 async function alsAdmin(a: string, b: Body, ich: MA) {
   if (a === "ma_liste") {
     const liste = pruefe(await db.from("mitarbeiter")
-      .select("id, name, rolle, aktiv, chip_uid, soll_wochenstunden, gesperrt_bis, pin_hash").order("name"));
+      .select("id, name, rolle, aktiv, chip_uid, soll_wochenstunden, gesperrt_bis, pin_hash, hero_user_id").order("name"));
     const anlern = pruefe(await db.from("chip_anlernen").select("id, mitarbeiter_id, gueltig_bis")
       .eq("erledigt", false).gt("gueltig_bis", new Date().toISOString()));
     return {
       mitarbeiter: liste.map((m: Record<string, unknown>) => ({
         id: m.id, name: m.name, rolle: m.rolle, aktiv: m.aktiv, soll_wochenstunden: m.soll_wochenstunden,
         chip: maskeUid(m.chip_uid as string | null), pin: !!m.pin_hash, gesperrt_bis: m.gesperrt_bis,
+        hero_user_id: m.hero_user_id,
       })),
+      hero_verbunden: heroAktiv(),
       anlernen: anlern,
     };
   }
@@ -236,6 +441,7 @@ async function alsAdmin(a: string, b: Body, ich: MA) {
     const soll = Number(b.soll_wochenstunden ?? 40);
     if (!(soll >= 0 && soll <= 60)) throw new Fehler("Sollstunden ungültig");
     const daten: Record<string, unknown> = { name, rolle, soll_wochenstunden: soll, aktiv: b.aktiv !== false };
+    if (b.hero_user_id !== undefined) daten.hero_user_id = b.hero_user_id ? String(b.hero_user_id).slice(0, 20) : null;
     if (b.pin) {
       const salt = zufall(16);
       daten.pin_salt = salt;
@@ -302,6 +508,43 @@ async function alsAdmin(a: string, b: Body, ich: MA) {
     await log(ich.id, "stempel_storno", { id: b.id, grund });
     return { ok: true };
   }
+  if (a === "woche_alle") {
+    const montag = montagVonTag(pruefeTag(b.montag));
+    return { ...(await wocheDaten(montag, null)), gesperrt: istGesperrt(montag), hero_verbunden: heroAktiv() };
+  }
+  if (a === "korrekturen_offen") {
+    return { korrekturen: pruefe(await db.from("korrekturen")
+      .select("id, mitarbeiter_id, stempel_id, typ, zeit, grund, status, erstellt_am").eq("status", "offen").order("zeit")) };
+  }
+  if (a === "korrektur_entscheiden") {
+    const k = pruefe(await db.from("korrekturen").select("*").eq("id", String(b.id ?? "")).maybeSingle());
+    if (!k || k.status !== "offen") throw new Fehler("Antrag nicht (mehr) offen");
+    const antwort = String(b.antwort ?? "").trim().slice(0, 300);
+    if (b.genehmigt) {
+      const g = "Korrekturantrag: " + k.grund;
+      if (k.stempel_id) {
+        pruefe(await db.from("stempel").update({
+          storniert: true, storniert_grund: "ersetzt durch Korrektur", storniert_von: ich.id, storniert_am: new Date().toISOString(),
+        }).eq("id", k.stempel_id));
+      }
+      pruefe(await db.from("stempel").insert({
+        mitarbeiter_id: k.mitarbeiter_id, typ: k.typ, zeit: k.zeit, quelle: "buero", erstellt_von: ich.id, grund: g.slice(0, 300),
+      }));
+    } else if (antwort.length < 3) throw new Fehler("Bitte bei einer Ablehnung kurz begründen");
+    pruefe(await db.from("korrekturen").update({
+      status: b.genehmigt ? "genehmigt" : "abgelehnt", antwort: antwort || null, bearbeitet_von: ich.id, bearbeitet_am: new Date().toISOString(),
+    }).eq("id", k.id));
+    await log(ich.id, b.genehmigt ? "korrektur_genehmigt" : "korrektur_abgelehnt", { id: k.id, antwort });
+    return { ok: true };
+  }
+  if (a === "hero_partner") {
+    if (!heroAktiv()) return { partner: [], hinweis: "Hero ist noch nicht verbunden" };
+    const heute = berlinTag(new Date());
+    const ev = await heroEvents(plusTageStr(heute, -30), plusTageStr(heute, 14));
+    const m = new Map<number, string>();
+    ev.forEach((e) => (e.partners ?? []).forEach((p) => m.set(p.id, p.full_name || p.first_name || String(p.id))));
+    return { partner: [...m.entries()].map(([id, name]) => ({ id: String(id), name })).sort((x, y) => x.name.localeCompare(y.name)) };
+  }
   if (a === "terminal_einrichten") {
     const token = zufall();
     const name = String(b.name ?? "Terminal").trim().slice(0, 60) || "Terminal";
@@ -356,7 +599,15 @@ async function alsTerminal(a: string, b: Body) {
     }
     if (!m.aktiv) return { ergebnis: "inaktiv", name: m.name };
     const r = await stempeln(m.id, { quelle: "terminal", terminal_id: t.id });
-    return { ergebnis: r.doppelt ? "doppelt" : "gestempelt", name: m.name, typ: r.typ, zeit: r.zeit };
+    let woche_offen_min: number | null = null;
+    const wt = new Date(berlinTag(new Date()) + "T12:00:00Z").getUTCDay();
+    if (!r.doppelt && r.typ === "gehen" && (wt === 5 || wt === 6 || wt === 0)) {
+      try {
+        const w = await wocheDaten(montagVonTag(berlinTag(new Date())), m.id);
+        woche_offen_min = offeneMinutenWoche(w.stempel, w.verteilung);
+      } catch { /* Hinweis ist optional */ }
+    }
+    return { ergebnis: r.doppelt ? "doppelt" : "gestempelt", name: m.name, typ: r.typ, zeit: r.zeit, woche_offen_min };
   }
   return undefined;
 }
@@ -367,7 +618,7 @@ Deno.serve(async (req) => {
   try {
     const b = (await req.json().catch(() => ({}))) as Body;
     const a = String(b.aktion ?? "");
-    let r = await oeffentlich(a, b);
+    let r: unknown = await oeffentlich(a, b);
     if (r !== undefined) return antwort(r);
     r = await alsTerminal(a, b);
     if (r !== undefined) return antwort(r);
