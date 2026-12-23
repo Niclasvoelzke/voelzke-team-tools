@@ -1079,8 +1079,8 @@ input[type=time]:focus{outline:none;border-color:var(--blue-mid);}
 .consent-check input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--blue-mid);}
 .consent-check .cc-title{display:block;font-size:13px;font-weight:700;color:var(--blue-dark);margin-bottom:4px;}
 .consent-check .cc-text{display:block;font-size:12.5px;color:#33475a;line-height:1.45;}
-/* ---- Zeiterfassung (Prototyp) ---- */
-.zt-proto{font-size:10.5px;font-weight:700;color:var(--blue-dark);background:var(--yellow);border-radius:99px;padding:3px 9px;}
+/* ---- Zeiterfassung ---- */
+body.zt-wide main{max-width:1200px;}
 .zt-status{font-size:15px;font-weight:700;border-radius:10px;padding:12px;margin-bottom:12px;text-align:center;}
 .zt-status.on{background:#e3f5ec;color:var(--ok);}
 .zt-status.off{background:#eef2f6;color:var(--muted);}
@@ -1088,21 +1088,91 @@ input[type=time]:focus{outline:none;border-color:var(--blue-mid);}
 .zt-btn.kommen{background:var(--ok);}
 .zt-btn.gehen{background:var(--blue);}
 .zt-btn:disabled{opacity:.6;}
-.zt-summe{font-size:13px;font-weight:800;color:var(--blue-dark);}
-.zt-row{display:grid;grid-template-columns:70px 52px 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);}
+.zt-link{background:none;border:none;color:var(--blue-mid);font-size:13px;font-weight:700;cursor:pointer;padding:4px 6px;}
+.zt-link.zt-rot,.zt-rot{color:var(--bad);}
+.zt-nav{background:#fff;border:1px solid var(--line);border-radius:8px;min-width:34px;height:30px;font-size:18px;font-weight:800;color:var(--blue-dark);cursor:pointer;}
+.zt-nav:disabled{opacity:.35;cursor:default;}
+.zt-fehlerbox{background:#fdecec;color:var(--bad);border-radius:10px;padding:12px;font-size:13.5px;font-weight:600;}
+.zt-ok{background:#e3f5ec;color:var(--ok);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:700;}
+.zt-row{display:grid;grid-template-columns:70px 52px 1fr;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);}
 .zt-row:last-child{border-bottom:none;}
+.zt-row.is-storno .zt-zeit,.zt-row.is-storno .zt-typ{text-decoration:line-through;opacity:.5;}
 .zt-typ{font-size:12px;font-weight:700;border-radius:99px;padding:4px 0;text-align:center;}
 .zt-typ.kommen{background:#e3f5ec;color:var(--ok);}
 .zt-typ.gehen{background:#e3edf7;color:var(--blue);}
 .zt-zeit{font-size:16px;font-weight:800;color:var(--text);}
-.zt-meta{display:flex;flex-direction:column;gap:2px;min-width:0;}
-.zt-tag{font-size:11px;font-weight:700;color:#a86b00;}
+.zt-meta{display:flex;flex-wrap:wrap;gap:4px 8px;min-width:0;align-items:center;}
+.zt-tag{font-size:11.5px;font-weight:700;color:#a86b00;}
+.zt-tag.zt-storno{color:var(--bad);}
+.zt-chip{display:inline-block;font-size:10.5px;font-weight:700;color:var(--blue-dark);background:#e8eef5;border-radius:99px;padding:2px 8px;}
 .zt-ort{font-size:11.5px;color:var(--blue-mid);text-decoration:none;}
-.zt-ort-fehlt{color:var(--bad);}
-.zt-woche-row{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;}
-.zt-woche-row.heute{font-weight:700;}
-.zt-spanne{color:var(--muted);font-size:12px;}
-.zt-warn{color:var(--bad);font-weight:700;font-size:11px;}
+.zt-ort-fehlt{color:#a86b00;}
+.zt-tagblock{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:10px;}
+.zt-tagblock.heute{border-color:var(--blue-mid);}
+.zt-taghead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--blue-dark);padding:4px 0;flex-wrap:wrap;}
+.zt-taginfo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.zt-warn{font-size:11.5px;font-weight:700;color:#fff;background:var(--bad);border-radius:99px;padding:2px 8px;}
+.zt-pause{font-size:11px;font-weight:600;color:var(--muted);}
+.zt-summenzeile{display:flex;justify-content:space-between;font-size:14px;font-weight:800;color:var(--blue-dark);padding:10px 2px 0;border-top:2px solid var(--line);}
+.zt-admin-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.zt-tabs{display:flex;gap:6px;flex-wrap:wrap;}
+.zt-tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--blue-dark);cursor:pointer;}
+.zt-tabs button.on{background:var(--blue-dark);color:#fff;border-color:var(--blue-dark);}
+.zt-tabelle-wrap{overflow-x:auto;}
+.zt-tabelle{width:100%;border-collapse:collapse;font-size:13px;}
+.zt-tabelle th,.zt-tabelle td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;white-space:nowrap;}
+.zt-tabelle thead th{font-size:12px;color:var(--muted);font-weight:700;}
+.zt-tabelle thead th.heute{color:var(--blue-dark);}
+.zt-tabelle th.zt-ma{text-align:left;font-weight:800;color:var(--blue-dark);}
+.zt-ma-tabelle td{text-align:left;}
+.zt-ma-tabelle tr.inaktiv td{opacity:.55;}
+.zt-zelle{cursor:pointer;font-weight:700;border-radius:6px;}
+.zt-zelle:hover{background:#f0f4f8;}
+.zt-zelle.leer{color:#b5c0cb;font-weight:400;}
+.zt-zelle.ok{color:var(--text);}
+.zt-zelle.laeuft{color:var(--ok);}
+.zt-zelle.rot{background:#fdecec;color:var(--bad);}
+.zt-zelle.sel{outline:2px solid var(--blue-mid);outline-offset:-2px;}
+.zt-summe-zelle{font-weight:800;color:var(--blue-dark);}
+.zt-summe-zelle span{display:block;font-size:10.5px;font-weight:600;color:var(--muted);}
+.zt-legende.rot{background:#fdecec;color:var(--bad);border-radius:4px;padding:0 4px;font-weight:700;}
+.zt-detailzeile{display:flex;align-items:center;gap:8px;}
+.zt-detailzeile .zt-row{flex:1;}
+.zt-nachtrag{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);}
+.zt-nachtrag h4{margin:0 0 8px;font-size:13px;color:var(--blue-dark);}
+.zt-nachtrag-felder{display:grid;grid-template-columns:110px 110px 1fr auto;gap:8px;align-items:center;}
+.zt-nachtrag-felder .abn-btn{margin:0;}
+.zt-nachtrag-felder input,.zt-nachtrag-felder select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 10px;font-size:14px;background:#fff;font-family:inherit;}
+@media (max-width:640px){.zt-nachtrag-felder{grid-template-columns:1fr 1fr;}}
+.zt-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px;}
+.abn-btn.zt-klein{width:auto;margin:0;padding:7px 12px;font-size:13px;}
+.zt-anlern{font-weight:700;color:#a86b00;animation:ztBlink 1.2s infinite;}
+@keyframes ztBlink{50%{opacity:.4;}}
+.zt-schritte{margin:0 0 12px 18px;padding:0;font-size:13.5px;line-height:1.6;}
+.zt-code{display:inline-block;background:#eef2f6;border-radius:6px;padding:3px 7px;font-size:12.5px;word-break:break-all;user-select:all;}
+/* ---- Terminal (Wand-Tablet) ---- */
+body.zt-terminal-body{margin:0;background:#0d2f52;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;}
+.zt-terminal{display:flex;flex-direction:column;height:100vh;padding:24px 28px;box-sizing:border-box;font-family:inherit;}
+.zt-t-kopf{display:flex;justify-content:space-between;align-items:flex-start;}
+.zt-t-uhr{font-size:72px;font-weight:800;line-height:1;letter-spacing:1px;}
+.zt-t-datum{font-size:20px;opacity:.8;margin-top:6px;}
+.zt-t-marke{text-align:right;font-size:26px;font-weight:800;color:#f4c313;line-height:1.1;}
+.zt-t-marke span{font-size:15px;color:#fff;opacity:.75;font-weight:600;}
+.zt-t-meldung{margin:22px 0 14px;border-radius:20px;background:rgba(255,255,255,.08);padding:26px 20px;text-align:center;font-size:30px;font-weight:800;min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;transition:background .2s;}
+.zt-t-meldung small{font-size:18px;font-weight:600;opacity:.9;}
+.zt-t-icon{font-size:46px;line-height:1;}
+.zt-t-meldung.kommen{background:#1f9e5a;}
+.zt-t-meldung.gehen{background:#14487e;}
+.zt-t-meldung.hinweis{background:#a86b00;}
+.zt-t-meldung.fehler{background:#d64545;}
+.zt-t-btn{display:inline-block;margin-top:12px;background:#fff;color:#0d2f52;border-radius:10px;padding:10px 18px;font-size:16px;text-decoration:none;}
+.zt-t-anlern{background:#f4c313;color:#0d2f52;border-radius:14px;padding:14px 18px;font-size:19px;font-weight:700;margin-bottom:14px;animation:ztBlink 1.4s infinite;}
+.zt-t-kacheln{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;overflow-y:auto;flex:1;align-content:start;}
+.zt-t-kachel{background:rgba(255,255,255,.07);border-radius:12px;padding:12px 14px;font-size:17px;font-weight:700;display:flex;align-items:center;gap:10px;opacity:.65;}
+.zt-t-kachel.drin{background:rgba(31,158,90,.25);opacity:1;}
+.zt-t-punkt{width:12px;height:12px;border-radius:50%;background:#6b7a89;flex:none;}
+.zt-t-kachel.drin .zt-t-punkt{background:#3ddc84;box-shadow:0 0 8px #3ddc84;}
+.zt-t-fuss{font-size:12px;opacity:.5;text-align:right;margin-top:8px;}
 /* ---- Abnahmeprotokoll ---- */
 .abn-mangel{border:1px solid var(--line);border-radius:10px;padding:10px 12px 2px;margin-bottom:12px;background:#fbfcfe;}
 .abn-mangel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
@@ -7139,25 +7209,34 @@ return { start };
 function createZeiterfassungApp(){
 
 /* ============================================================
-   ZEITERFASSUNG — PROTOTYP
-   - Zugang per Code (nur Niclas/Rüdiger). Der Code wird nur als SHA-256-Hash
-     im Quelltext geführt. Das ist ein Sichtschutz, keine echte Sicherheit:
-     für den Echtbetrieb muss die Prüfung auf den Server (Apps Script).
-   - Kommen/Gehen buchen. Gespeichert werden immer:
-       * tatsächlicher Buchungszeitpunkt (nicht änderbar)
-       * angegebene Uhrzeit (z. B. "bin um 16:30 gegangen", wenn später gebucht)
-       * GPS-Position im Moment der Buchung (falls freigegeben)
-   - Daten liegen im Prototyp NUR auf diesem Gerät (localStorage).
+   ZEITERFASSUNG
+   - Daten liegen in Supabase (Projekt "voelzke-team"). Der Browser spricht
+     nur mit der Server-Funktion "zeit", die Tabellen selbst sind gesperrt.
+   - Anmeldung: Name + 4-stellige PIN (Sperre nach 5 Fehlversuchen).
+   - Stempeln: Handy (mit Standort, notfalls ohne) oder Terminal per Chip.
+   - Pause: über 6 h Arbeitszeit am Tag werden automatisch 45 Min. abgezogen.
+   - Admins (Niclas, Heike): Mitarbeiter, PIN, Chips, Wochenübersicht,
+     Stempel nachtragen/stornieren (immer mit Grund), Terminal einrichten.
    ============================================================ */
 
-const ZUGANG_HASH = '4681639741f445ef193092a92a0d77973f1f497144139fb45798b288edfd242e';
-const STORAGE_KEY = 'voelzkeZeiterfassungPrototyp';
-const HINWEIS_KEY = 'voelzkeZeiterfassungHinweisBestaetigt';
-const NACHTRAG_TOLERANZ_MIN = 5; // Abweichung ab der eine Buchung als "nachgetragen" markiert wird
+const API = 'https://qfygrwzfgypgjviubdmd.supabase.co/functions/v1/zeit';
+const TOKEN_KEY = 'voelzkeZeitToken';
+const TERMINAL_KEY = 'voelzkeZeitTerminal';
+const HINWEIS_KEY = 'voelzkeZeitHinweis';
+const PAUSE_AB_MIN = 360;   // ab mehr als 6 h ...
+const PAUSE_MIN = 45;       // ... werden 45 Min. abgezogen
+const OFFEN_MAX_H = 16;
 
-let entsperrt = false;
-let codeEingabe = '';
-let gpsLaeuft = false;
+let token = null;
+let ich = null;             // { id, name, rolle, soll_wochenstunden, chip, offen }
+let ansicht = 'mein';       // 'mein' | 'admin'
+let adminTab = 'woche';     // 'woche' | 'mitarbeiter' | 'terminal'
+let adminMontag = montagVon(new Date());
+let meinMontag = montagVon(new Date());
+let pinEingabe = '';
+let beschaeftigt = false;
+let anlernTimer = null;
+let maCache = [];
 
 function el(id){ return document.getElementById(id); }
 function escapeHtml(s){
@@ -7165,233 +7244,245 @@ function escapeHtml(s){
 }
 function showToast(msg){
   const t = el('toast');
+  if(!t) return;
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(t._timer);
-  t._timer = setTimeout(()=>t.classList.remove('show'), 2200);
+  t._timer = setTimeout(()=>t.classList.remove('show'), 2600);
 }
-function nutzerName(){
-  return (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : 'Unbekannt';
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+/* ---------- Server ---------- */
+async function api(aktion, daten){
+  const body = Object.assign({ aktion }, daten || {});
+  if(token && body.token === undefined) body.token = token;
+  let res;
+  try{
+    res = await fetch(API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body) });
+  }catch(e){
+    throw Object.assign(new Error('Keine Verbindung – bitte Netz prüfen'), { status:0 });
+  }
+  let json = {};
+  try{ json = await res.json(); }catch(e){}
+  if(!res.ok){
+    const err = Object.assign(new Error(json.fehler || ('Fehler ' + res.status)), { status: res.status });
+    throw err;
+  }
+  return json;
+}
+function sitzungAbgelaufen(e){
+  if(e && e.status === 401){
+    token = null; ich = null; lsDel(TOKEN_KEY);
+    showToast(e.message || 'Bitte neu anmelden');
+    renderLogin();
+    return true;
+  }
+  return false;
 }
 
-/* ---- Speicher ---- */
-function ladeBuchungen(){
-  try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e){ return []; }
-}
-function speichereBuchungen(list){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; }
-  catch(e){ showToast('Speichern fehlgeschlagen'); return false; }
-}
-function meineBuchungen(){
-  const name = nutzerName();
-  return ladeBuchungen().filter(b => b.user === name)
-    .sort((a,b)=> new Date(a.angegeben) - new Date(b.angegeben));
-}
-
-/* ---- Zeit-Helfer ---- */
+/* ---------- Zeit-Helfer ---------- */
 function pad(n){ return String(n).padStart(2,'0'); }
 function uhrzeit(iso){ const d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function tagKey(d){ d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function datumKurz(d){ d = new Date(d); return pad(d.getDate()) + '.' + pad(d.getMonth()+1) + '.'; }
+function montagVon(d){ const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; }
+function plusTage(d, n){ const x = new Date(d); x.setDate(x.getDate()+n); return x; }
 function dauerText(min){
   if(min == null || isNaN(min)) return '—';
-  const h = Math.floor(min/60), m = Math.round(min%60);
-  return h + ':' + pad(m) + ' h';
+  const neg = min < 0; min = Math.abs(Math.round(min));
+  return (neg?'−':'') + Math.floor(min/60) + ':' + pad(min%60) + ' h';
+}
+function kw(d){
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const tag = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - tag);
+  const j1 = new Date(Date.UTC(x.getUTCFullYear(),0,1));
+  return Math.ceil(((x - j1) / 864e5 + 1) / 7);
 }
 const WOCHENTAGE = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+function netto(brutto){ return brutto > PAUSE_AB_MIN ? brutto - PAUSE_MIN : brutto; }
 
-function aktuellerStatus(list){
-  const letzte = list[list.length-1];
-  return (letzte && letzte.typ === 'kommen') ? letzte : null; // eingestempelt seit ...
-}
-
-// Kommen/Gehen paarweise zu Arbeitsblöcken zusammenfassen (Basis: angegebene Zeit)
-function bloecke(list){
-  const out = [];
-  let offen = null;
-  list.forEach(b=>{
-    if(b.typ === 'kommen'){ if(offen) out.push({ von:offen, bis:null }); offen = b; }
-    else if(b.typ === 'gehen'){ out.push({ von:offen, bis:b }); offen = null; }
+/* Stempel (sortiert, nicht storniert) zu Blöcken zusammenfassen.
+   Ein Block gehört zum Tag seines "Kommen". */
+function bloecke(stempel){
+  const out = []; let offen = null;
+  stempel.filter(s => !s.storniert).forEach(s=>{
+    if(s.typ === 'kommen'){ if(offen) out.push({ von:offen, bis:null }); offen = s; }
+    else { out.push({ von:offen, bis:s }); offen = null; }
   });
   if(offen) out.push({ von:offen, bis:null });
-  return out;
+  return out.map(b=>{
+    const tag = tagKey((b.von || b.bis).zeit);
+    let status = 'ok', min = 0;
+    if(b.von && b.bis) min = Math.max(0, (new Date(b.bis.zeit) - new Date(b.von.zeit))/60000);
+    else if(!b.von) status = 'kommen_fehlt';
+    else if(Date.now() - new Date(b.von.zeit) < OFFEN_MAX_H*36e5 && tag === tagKey(new Date())) status = 'laeuft';
+    else status = 'gehen_fehlt';
+    return { von:b.von, bis:b.bis, tag, min, status };
+  });
 }
-function blockMinuten(bl){
-  if(!bl.von || !bl.bis) return 0;
-  return Math.max(0, (new Date(bl.bis.angegeben) - new Date(bl.von.angegeben)) / 60000);
+function tagAuswertung(bl, key){
+  const b = bl.filter(x => x.tag === key);
+  const brutto = b.reduce((s,x)=> s + x.min, 0);
+  return {
+    bloecke: b, brutto, netto: netto(brutto),
+    fehlt: b.some(x => x.status === 'gehen_fehlt' || x.status === 'kommen_fehlt'),
+    laeuft: b.some(x => x.status === 'laeuft'),
+  };
 }
 
-/* ---- GPS ---- */
+/* ---------- Standort ---------- */
 function holePosition(){
   return new Promise(resolve=>{
-    if(!('geolocation' in navigator)){ resolve({ gps:null, fehler:'Gerät liefert keinen Standort' }); return; }
+    if(!('geolocation' in navigator)){ resolve({ fehler:'Gerät liefert keinen Standort' }); return; }
     navigator.geolocation.getCurrentPosition(
-      p => resolve({ gps:{ lat:+p.coords.latitude.toFixed(6), lng:+p.coords.longitude.toFixed(6), genauigkeit: Math.round(p.coords.accuracy) }, fehler:null }),
-      e => resolve({ gps:null, fehler: e.code === 1 ? 'Standort nicht freigegeben' : 'Standort nicht ermittelbar' }),
-      { enableHighAccuracy:true, timeout:12000, maximumAge:0 }
+      p => resolve({ lat:+p.coords.latitude.toFixed(6), lng:+p.coords.longitude.toFixed(6), genauigkeit: Math.round(p.coords.accuracy) }),
+      e => resolve({ fehler: e.code === 1 ? 'Standort nicht freigegeben' : 'Standort nicht ermittelbar' }),
+      { enableHighAccuracy:true, timeout:12000, maximumAge:30000 }
     );
   });
 }
 
 /* ============================================================
-   ZUGANGSCODE
+   EINSTIEG / LOGIN
    ============================================================ */
-async function sha256(text){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+function setWide(an){ document.body.classList.toggle('zt-wide', !!an); }
+
+async function open(){
+  setWide(false);
+  token = lsGet(TOKEN_KEY);
+  if(!token){ renderLogin(); return; }
+  el('mainContent').innerHTML = '<p class="subtitle" style="text-align:center;margin-top:30px;">Lade …</p>';
+  try{
+    ich = await api('ich');
+    ansicht = 'mein';
+    render();
+  }catch(e){
+    if(sitzungAbgelaufen(e)) return;
+    el('mainContent').innerHTML = `<div class="section"><div class="section-body">
+      <p class="zt-fehlerbox">${escapeHtml(e.message)}</p>
+      <button type="button" class="abn-btn primary" id="ztRetry">Erneut versuchen</button></div></div>`;
+    el('ztRetry').onclick = open;
+  }
 }
 
-function renderCodeScreen(fehler){
-  codeEingabe = '';
+async function renderLogin(){
+  setWide(false);
+  el('mainContent').innerHTML = '<p class="subtitle" style="text-align:center;margin-top:30px;">Lade …</p>';
+  let info;
+  try{ info = await api('namen', { token: undefined }); }
+  catch(e){
+    el('mainContent').innerHTML = `<div class="section"><div class="section-body">
+      <p class="zt-fehlerbox">${escapeHtml(e.message)}</p>
+      <button type="button" class="abn-btn primary" id="ztRetry">Erneut versuchen</button></div></div>`;
+    el('ztRetry').onclick = renderLogin;
+    return;
+  }
+  if(!info.eingerichtet){ renderSetup(); return; }
+  const appName = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : '';
+  const vorauswahl = (info.mitarbeiter.find(m => m.name.toLowerCase() === appName.toLowerCase()) || {}).id || '';
+  pinEingabe = '';
   el('mainContent').innerHTML = `
     <div class="login-screen">
-      <div style="font-size:34px;margin-top:6px;">🔒</div>
-      <p class="home-intro" style="margin-top:6px;">Zeiterfassung ist noch ein Prototyp.<br>Bitte Zugangscode eingeben.</p>
-      <div class="pin-dots" id="ztDots">
-        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      <p class="home-intro">Zeiterfassung – bitte anmelden</p>
+      <div class="field" style="text-align:left;">
+        <label>Name</label>
+        <select id="ztName">
+          <option value="">– bitte wählen –</option>
+          ${info.mitarbeiter.map(m => `<option value="${m.id}" ${m.id===vorauswahl?'selected':''}>${escapeHtml(m.name)}</option>`).join('')}
+        </select>
       </div>
-      <p class="login-error" id="ztFehler">${fehler ? escapeHtml(fehler) : '&nbsp;'}</p>
+      <p class="hint" style="margin:0 0 8px;">Zeiterfassungs-PIN (bekommst du vom Büro)</p>
+      <div class="pin-dots" id="ztDots"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+      <p class="login-error" id="ztFehler">&nbsp;</p>
       <div class="pin-keypad" id="ztKeypad">
         ${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="pin-btn" data-num="${n}">${n}</button>`).join('')}
         <button type="button" class="pin-btn pin-btn-empty" disabled></button>
         <button type="button" class="pin-btn" data-num="0">0</button>
         <button type="button" class="pin-btn pin-btn-del" id="ztDel">⌫</button>
       </div>
+      ${info.mitarbeiter.length ? '' : '<p class="subtitle" style="margin-top:14px;">Noch keine Mitarbeiter angelegt.</p>'}
     </div>`;
+  const dots = () => document.querySelectorAll('#ztDots .pin-dot').forEach((d,i)=> d.classList.toggle('filled', i < pinEingabe.length));
   el('ztKeypad').querySelectorAll('[data-num]').forEach(btn=>{
-    btn.addEventListener('click', ()=> codeZiffer(btn.dataset.num));
+    btn.addEventListener('click', async ()=>{
+      if(beschaeftigt || pinEingabe.length >= 4) return;
+      pinEingabe += btn.dataset.num; dots();
+      if(pinEingabe.length < 4) return;
+      const mid = el('ztName').value;
+      if(!mid){ el('ztFehler').textContent = 'Bitte zuerst deinen Namen wählen'; pinEingabe=''; dots(); return; }
+      beschaeftigt = true;
+      try{
+        const r = await api('login', { mitarbeiter_id: mid, pin: pinEingabe, token: undefined });
+        token = r.token; lsSet(TOKEN_KEY, token);
+        beschaeftigt = false;
+        open();
+      }catch(e){
+        beschaeftigt = false;
+        el('ztFehler').textContent = e.message;
+        pinEingabe = ''; dots();
+      }
+    });
   });
-  el('ztDel').addEventListener('click', ()=>{
-    codeEingabe = codeEingabe.slice(0,-1); codeDots();
-    el('ztFehler').innerHTML = '&nbsp;';
-  });
-  window.scrollTo(0,0);
+  el('ztDel').addEventListener('click', ()=>{ pinEingabe = pinEingabe.slice(0,-1); dots(); el('ztFehler').innerHTML='&nbsp;'; });
 }
-function codeDots(){
-  document.querySelectorAll('#ztDots .pin-dot').forEach((d,i)=> d.classList.toggle('filled', i < codeEingabe.length));
+
+function renderSetup(){
+  const appName = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : '';
+  el('mainContent').innerHTML = `
+    <div class="section">
+      <div class="section-header"><h3>Zeiterfassung einrichten</h3></div>
+      <div class="section-body">
+        <p class="subtitle" style="margin:0 0 12px;">Einmalig: Ersten Admin anlegen. Den 6-stelligen Einrichtungscode hast du von Claude bekommen.</p>
+        <div class="field"><label>Einrichtungscode</label><input id="ztSetupCode" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+        <div class="field"><label>Dein Name</label><input id="ztSetupName" value="${escapeHtml(appName)}"></div>
+        <div class="field"><label>Deine PIN (4 Ziffern)</label><input id="ztSetupPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+        <div class="field"><label>PIN wiederholen</label><input id="ztSetupPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+        <p class="login-error" id="ztSetupFehler">&nbsp;</p>
+        <button type="button" class="abn-btn primary" id="ztSetupOk">Einrichten</button>
+      </div>
+    </div>`;
+  el('ztSetupOk').onclick = async ()=>{
+    const pin = el('ztSetupPin').value.trim();
+    if(pin !== el('ztSetupPin2').value.trim()){ el('ztSetupFehler').textContent = 'PINs stimmen nicht überein'; return; }
+    try{
+      const r = await api('setup', { code: el('ztSetupCode').value.trim(), name: el('ztSetupName').value.trim(), pin, token: undefined });
+      token = r.token; lsSet(TOKEN_KEY, token);
+      showToast('Eingerichtet – du bist Admin');
+      open();
+    }catch(e){ el('ztSetupFehler').textContent = e.message; }
+  };
 }
-async function codeZiffer(z){
-  if(codeEingabe.length >= 4) return;
-  codeEingabe += z;
-  codeDots();
-  if(codeEingabe.length < 4) return;
-  let ok = false;
-  try{ ok = (await sha256(codeEingabe)) === ZUGANG_HASH; } catch(e){}
-  if(ok){ entsperrt = true; render(); }
-  else renderCodeScreen('Code falsch — bitte erneut versuchen.');
+
+function abmelden(){
+  const t = token;
+  token = null; ich = null; lsDel(TOKEN_KEY);
+  if(t) api('abmelden', { token: t }).catch(()=>{});
+  renderLogin();
 }
 
 /* ============================================================
    HAUPTANSICHT
    ============================================================ */
 function render(){
-  if(!entsperrt){ renderCodeScreen(); return; }
-
-  let hinweisOk = false;
-  try{ hinweisOk = localStorage.getItem(HINWEIS_KEY + ':' + nutzerName()) === 'ja'; } catch(e){}
-  if(!hinweisOk){ renderHinweis(); return; }
-
-  const list = meineBuchungen();
-  const offen = aktuellerStatus(list);
-  const jetzt = new Date();
-  const jetztZeit = pad(jetzt.getHours()) + ':' + pad(jetzt.getMinutes());
-
-  const statusHtml = offen
-    ? `<div class="zt-status on">● Eingestempelt seit ${uhrzeit(offen.angegeben)} Uhr</div>`
-    : `<div class="zt-status off">○ Nicht eingestempelt</div>`;
-
-  const aktion = offen ? 'gehen' : 'kommen';
-  const buchenHtml = `
-    <div class="field">
-      <label>${offen ? 'Feierabend um' : 'Arbeitsbeginn um'} <span class="hint">— nur ändern, wenn du später buchst</span></label>
-      <input type="time" id="ztZeit" value="${jetztZeit}">
-    </div>
-    <button type="button" class="zt-btn ${aktion}" id="ztBuchen" ${gpsLaeuft?'disabled':''}>
-      ${gpsLaeuft ? 'Standort wird ermittelt…' : (offen ? '⏹ Gehen buchen' : '▶ Kommen buchen')}
-    </button>
-    <p class="subtitle" style="margin:8px 0 0;">Gespeichert werden Buchungszeitpunkt, angegebene Uhrzeit und dein Standort im Moment der Buchung.</p>`;
-
-  el('mainContent').innerHTML = `
-    <div class="section">
-      <div class="section-header"><h3>${escapeHtml(nutzerName())}</h3><span class="zt-proto">Prototyp</span></div>
-      <div class="section-body">${statusHtml}${buchenHtml}</div>
-    </div>
-    ${renderHeute(list)}
-    ${renderWoche(list)}
-    <div class="section">
-      <div class="section-header"><h3>Prototyp</h3></div>
-      <div class="section-body">
-        <p class="subtitle" style="margin:0 0 10px;">Die Buchungen liegen nur auf diesem Gerät und werden noch nicht an die Firma übertragen.</p>
-        <button type="button" class="abn-btn light" id="ztExport">Buchungen als CSV teilen</button>
-        <button type="button" class="abn-btn light" id="ztLoeschen" style="color:var(--bad);">Testdaten auf diesem Gerät löschen</button>
-      </div>
-    </div>`;
-
-  el('ztBuchen').addEventListener('click', ()=> buchen(aktion));
-  el('ztExport').addEventListener('click', exportCsv);
-  el('ztLoeschen').addEventListener('click', loeschen);
+  if(!ich){ open(); return; }
+  if(ansicht === 'admin' && ich.rolle === 'admin'){ renderAdmin(); return; }
+  setWide(false);
+  if(lsGet(HINWEIS_KEY + ':' + ich.id) !== 'ja'){ renderHinweis(); return; }
+  renderMein();
 }
 
-function buchungZeile(b){
-  const nachtrag = b.nachtrag
-    ? `<span class="zt-tag">nachgetragen · gebucht ${uhrzeit(b.buchung)}</span>` : '';
-  const ort = b.gps
-    ? `<a class="zt-ort" href="https://maps.google.com/?q=${b.gps.lat},${b.gps.lng}" target="_blank" rel="noopener">📍 Standort (±${b.gps.genauigkeit} m)</a>`
-    : `<span class="zt-ort zt-ort-fehlt">📍 ${escapeHtml(b.gpsFehler || 'kein Standort')}</span>`;
-  return `<div class="zt-row">
-    <div class="zt-typ ${b.typ}">${b.typ === 'kommen' ? 'Kommen' : 'Gehen'}</div>
-    <div class="zt-zeit">${uhrzeit(b.angegeben)}</div>
-    <div class="zt-meta">${nachtrag}${ort}</div>
-  </div>`;
-}
-
-function renderHeute(list){
-  const heute = tagKey(new Date());
-  const heuteList = list.filter(b => tagKey(b.angegeben) === heute);
-  const summe = bloecke(heuteList).reduce((s,bl)=> s + blockMinuten(bl), 0);
-  return `<div class="section">
-    <div class="section-header"><h3>Heute</h3><span class="zt-summe">${dauerText(summe)}</span></div>
-    <div class="section-body">
-      ${heuteList.length ? heuteList.map(buchungZeile).join('') : '<p class="subtitle" style="margin:0 0 8px;">Noch keine Buchung heute.</p>'}
-    </div>
-  </div>`;
-}
-
-function renderWoche(list){
-  const heute = new Date(); heute.setHours(0,0,0,0);
-  const montag = new Date(heute); montag.setDate(heute.getDate() - ((heute.getDay()+6)%7));
-  let gesamt = 0;
-  const zeilen = [];
-  for(let i=0;i<7;i++){
-    const d = new Date(montag); d.setDate(montag.getDate()+i);
-    const key = tagKey(d);
-    const tagList = list.filter(b => tagKey(b.angegeben) === key);
-    const bl = bloecke(tagList);
-    const min = bl.reduce((s,x)=> s + blockMinuten(x), 0);
-    gesamt += min;
-    const offen = bl.some(x => x.von && !x.bis) && key !== tagKey(new Date());
-    const spanne = tagList.length ? uhrzeit(tagList[0].angegeben) + '–' + (tagList[tagList.length-1].typ === 'gehen' ? uhrzeit(tagList[tagList.length-1].angegeben) : '…') : '';
-    zeilen.push(`<div class="zt-woche-row ${key===tagKey(new Date())?'heute':''}">
-      <span>${WOCHENTAGE[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth()+1)}.</span>
-      <span class="zt-spanne">${spanne}${offen ? ' <span class="zt-warn">Gehen fehlt</span>' : ''}</span>
-      <strong>${min ? dauerText(min) : '—'}</strong>
-    </div>`);
-  }
-  return `<div class="section">
-    <div class="section-header"><h3>Diese Woche</h3><span class="zt-summe">${dauerText(gesamt)}</span></div>
-    <div class="section-body">${zeilen.join('')}<p class="subtitle" style="margin:8px 0 6px;">Zeiten ohne Pausenabzug.</p></div>
-  </div>`;
-}
-
-/* ---- Einmaliger Hinweis (Ersatz für die spätere unterschriebene Kenntnisnahme) ---- */
 function renderHinweis(){
   el('mainContent').innerHTML = `
     <div class="section">
       <div class="section-header"><h3>Hinweis zur Zeiterfassung</h3></div>
       <div class="section-body">
         <div class="confirm-box">
-          Bei jeder Buchung über die App werden gespeichert: der tatsächliche Buchungszeitpunkt, die von dir angegebene Uhrzeit
-          und dein Standort im Moment der Buchung. Der Standort wird nur beim Antippen von „Kommen“ oder „Gehen“ abgefragt,
-          nicht dauerhaft. Die Daten dienen ausschließlich der Arbeitszeiterfassung.
+          Wenn du am Handy stempelst, werden der Zeitpunkt und dein Standort im Moment des Stempelns gespeichert.
+          Der Standort wird nur beim Antippen von „Kommen“ oder „Gehen“ abgefragt, nicht dauerhaft.
+          Findet das Handy keinen Standort, wird trotzdem gestempelt und der Stempel als „ohne Standort“ markiert.
+          Die Daten dienen ausschließlich der Arbeitszeiterfassung.
         </div>
         <label class="consent-check">
           <input type="checkbox" id="ztHinweisCheck">
@@ -7400,93 +7491,510 @@ function renderHinweis(){
         <button type="button" class="abn-btn primary" id="ztHinweisOk">Weiter</button>
       </div>
     </div>`;
-  el('ztHinweisOk').addEventListener('click', ()=>{
+  el('ztHinweisOk').onclick = ()=>{
     if(!el('ztHinweisCheck').checked){ showToast('Bitte Kenntnisnahme bestätigen'); return; }
-    try{ localStorage.setItem(HINWEIS_KEY + ':' + nutzerName(), 'ja'); } catch(e){}
+    lsSet(HINWEIS_KEY + ':' + ich.id, 'ja');
     render();
+  };
+}
+
+async function renderMein(){
+  const von = meinMontag, bis = plusTage(meinMontag, 7);
+  const istAktuell = tagKey(meinMontag) === tagKey(montagVon(new Date()));
+  el('mainContent').innerHTML = `
+    <div class="section">
+      <div class="section-header"><h3>${escapeHtml(ich.name)}</h3>
+        <button type="button" class="zt-link" id="ztAbmelden">Abmelden</button></div>
+      <div class="section-body">
+        ${ich.offen
+          ? `<div class="zt-status on">● Eingestempelt seit ${uhrzeit(ich.offen)} Uhr</div>`
+          : `<div class="zt-status off">○ Nicht eingestempelt</div>`}
+        <button type="button" class="zt-btn ${ich.offen ? 'gehen' : 'kommen'}" id="ztBuchen" ${beschaeftigt?'disabled':''}>
+          ${beschaeftigt ? 'Standort wird ermittelt …' : (ich.offen ? '⏹ Gehen' : '▶ Kommen')}
+        </button>
+        <p class="subtitle" style="margin:8px 0 0;">Vergessen zu stempeln? Bitte im Büro melden – Stempelzeiten trägt nur das Büro nach.</p>
+        ${ich.rolle === 'admin' ? '<button type="button" class="abn-btn light" id="ztZuAdmin" style="margin-top:12px;">🖥️ Verwaltung öffnen</button>' : ''}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header">
+        <button type="button" class="zt-nav" id="ztPrev">‹</button>
+        <h3 style="flex:1;text-align:center;">KW ${kw(von)} · ${datumKurz(von)}–${datumKurz(plusTage(von,6))}</h3>
+        <button type="button" class="zt-nav" id="ztNext" ${istAktuell?'disabled':''}>›</button>
+      </div>
+      <div class="section-body" id="ztWoche"><p class="subtitle">Lade …</p></div>
+    </div>`;
+  el('ztAbmelden').onclick = abmelden;
+  el('ztBuchen').onclick = buchen;
+  if(el('ztZuAdmin')) el('ztZuAdmin').onclick = ()=>{ ansicht = 'admin'; render(); };
+  el('ztPrev').onclick = ()=>{ meinMontag = plusTage(meinMontag,-7); renderMein(); };
+  el('ztNext').onclick = ()=>{ if(!istAktuell){ meinMontag = plusTage(meinMontag,7); renderMein(); } };
+  try{
+    const r = await api('meine_stempel', { von: von.toISOString(), bis: bis.toISOString() });
+    if(!el('ztWoche')) return;
+    el('ztWoche').innerHTML = wocheHtml(r.stempel, von);
+  }catch(e){
+    if(sitzungAbgelaufen(e)) return;
+    if(el('ztWoche')) el('ztWoche').innerHTML = `<p class="zt-fehlerbox">${escapeHtml(e.message)}</p>`;
+  }
+}
+
+function stempelZeile(s){
+  const tags = [];
+  if(s.quelle === 'terminal') tags.push('<span class="zt-chip">Terminal</span>');
+  if(s.quelle === 'handy') tags.push(s.lat != null
+    ? `<a class="zt-ort" href="https://maps.google.com/?q=${s.lat},${s.lng}" target="_blank" rel="noopener">📍 Standort (±${s.genauigkeit||'?'} m)</a>`
+    : `<span class="zt-ort zt-ort-fehlt">📍 ohne Standort</span>`);
+  if(s.quelle === 'buero') tags.push(`<span class="zt-tag">vom Büro eingetragen: ${escapeHtml(s.grund||'')}</span>`);
+  if(s.storniert) tags.push(`<span class="zt-tag zt-storno">storniert: ${escapeHtml(s.storniert_grund||'')}</span>`);
+  return `<div class="zt-row ${s.storniert?'is-storno':''}">
+    <div class="zt-typ ${s.typ}">${s.typ === 'kommen' ? 'Kommen' : 'Gehen'}</div>
+    <div class="zt-zeit">${uhrzeit(s.zeit)}</div>
+    <div class="zt-meta">${tags.join('')}</div>
+  </div>`;
+}
+
+function wocheHtml(stempel, montag){
+  const bl = bloecke(stempel);
+  let gesamt = 0; const teile = [];
+  for(let i=0;i<7;i++){
+    const d = plusTage(montag, i), key = tagKey(d);
+    const a = tagAuswertung(bl, key);
+    const tagStempel = stempel.filter(s => tagKey(s.zeit) === key);
+    gesamt += a.netto;
+    const istHeute = key === tagKey(new Date());
+    if(!tagStempel.length && !istHeute) continue;
+    const pauseHinweis = a.brutto > PAUSE_AB_MIN
+      ? `<span class="zt-pause">inkl. −45 Min. Pause</span>` : '';
+    const warn = a.fehlt ? '<span class="zt-warn">Stempel fehlt – bitte im Büro melden</span>'
+      : (a.laeuft ? '<span class="zt-pause">läuft …</span>' : '');
+    teile.push(`<div class="zt-tagblock ${istHeute?'heute':''}">
+      <div class="zt-taghead"><span>${WOCHENTAGE[d.getDay()]} ${datumKurz(d)}</span>
+        <span class="zt-taginfo">${warn}${pauseHinweis}<strong>${a.netto ? dauerText(a.netto) : '—'}</strong></span></div>
+      ${tagStempel.length ? tagStempel.map(stempelZeile).join('') : '<p class="subtitle" style="margin:4px 0 8px;">Noch keine Stempel.</p>'}
+    </div>`);
+  }
+  const soll = Number(ich && ich.soll_wochenstunden || 40) * 60;
+  return `${teile.join('') || '<p class="subtitle">Keine Stempel in dieser Woche.</p>'}
+    <div class="zt-summenzeile"><span>Woche gesamt (nach Pause)</span><strong>${dauerText(gesamt)}</strong></div>
+    <p class="subtitle" style="margin:6px 0 8px;">Soll: ${dauerText(soll)} · Pausenregel: über 6 Std. am Tag werden automatisch 45 Min. abgezogen. Unter 6 Std. wird nichts abgezogen – gemachte Pausen bitte im Büro melden.</p>`;
+}
+
+async function buchen(){
+  if(beschaeftigt) return;
+  beschaeftigt = true; renderMein();
+  const pos = await holePosition();
+  try{
+    const r = await api('stempeln', pos.fehler ? { standort_fehler: pos.fehler } : pos);
+    if(r.doppelt) showToast('Schon gestempelt um ' + uhrzeit(r.zeit) + ' Uhr');
+    else showToast((r.typ === 'kommen' ? 'Kommen' : 'Gehen') + ' gestempelt: ' + uhrzeit(r.zeit) + (pos.fehler ? ' (ohne Standort)' : ''));
+    ich = await api('ich');
+  }catch(e){
+    if(sitzungAbgelaufen(e)){ beschaeftigt = false; return; }
+    showToast(e.message);
+  }
+  beschaeftigt = false;
+  meinMontag = montagVon(new Date());
+  renderMein();
+}
+
+/* ============================================================
+   VERWALTUNG (Admin, für PC gedacht)
+   ============================================================ */
+function renderAdmin(){
+  setWide(true);
+  if(anlernTimer && adminTab !== 'mitarbeiter'){ clearInterval(anlernTimer); anlernTimer = null; }
+  el('mainContent').innerHTML = `
+    <div class="zt-admin-top">
+      <button type="button" class="zt-link" id="ztZuMein">← Meine Zeiten</button>
+      <div class="zt-tabs">
+        <button type="button" data-tab="woche" class="${adminTab==='woche'?'on':''}">Wochenübersicht</button>
+        <button type="button" data-tab="mitarbeiter" class="${adminTab==='mitarbeiter'?'on':''}">Mitarbeiter & Chips</button>
+        <button type="button" data-tab="terminal" class="${adminTab==='terminal'?'on':''}">Terminal</button>
+      </div>
+    </div>
+    <div id="ztAdminInhalt"><p class="subtitle">Lade …</p></div>`;
+  el('ztZuMein').onclick = ()=>{ ansicht = 'mein'; if(anlernTimer){ clearInterval(anlernTimer); anlernTimer=null; } render(); };
+  document.querySelectorAll('.zt-tabs [data-tab]').forEach(b => b.onclick = ()=>{ adminTab = b.dataset.tab; renderAdmin(); });
+  if(adminTab === 'woche') adminWoche();
+  else if(adminTab === 'mitarbeiter') adminMitarbeiter();
+  else adminTerminal();
+}
+
+async function ladeMitarbeiter(){
+  const r = await api('ma_liste');
+  maCache = r.mitarbeiter;
+  return r;
+}
+
+/* ---------- Wochenübersicht ---------- */
+async function adminWoche(){
+  const von = adminMontag, bis = plusTage(von, 7);
+  const box = el('ztAdminInhalt');
+  try{
+    const [ma, st] = await Promise.all([ ladeMitarbeiter(), api('stempel_liste', { von: von.toISOString(), bis: bis.toISOString() }) ]);
+    if(!el('ztAdminInhalt')) return;
+    const tage = [...Array(7)].map((_,i)=> plusTage(von,i));
+    const aktive = ma.mitarbeiter.filter(m => m.aktiv || st.stempel.some(s => s.mitarbeiter_id === m.id));
+    const zeilen = aktive.map(m=>{
+      const eigene = st.stempel.filter(s => s.mitarbeiter_id === m.id);
+      const bl = bloecke(eigene);
+      let summe = 0;
+      const zellen = tage.map(d=>{
+        const key = tagKey(d), a = tagAuswertung(bl, key);
+        summe += a.netto;
+        const hat = eigene.some(s => tagKey(s.zeit) === key);
+        const cls = a.fehlt ? 'rot' : (a.laeuft ? 'laeuft' : (hat ? 'ok' : 'leer'));
+        const txt = a.fehlt ? (a.netto ? dauerText(a.netto) : '!') : (a.laeuft ? 'läuft' : (a.netto ? dauerText(a.netto).replace(' h','') : '—'));
+        return `<td class="zt-zelle ${cls}" data-ma="${m.id}" data-tag="${key}" title="Details">${txt}</td>`;
+      }).join('');
+      const soll = Number(m.soll_wochenstunden || 0) * 60;
+      return `<tr><th class="zt-ma">${escapeHtml(m.name)}</th>${zellen}<td class="zt-summe-zelle">${dauerText(summe)}<span>Soll ${dauerText(soll)}</span></td></tr>`;
+    }).join('');
+    box.innerHTML = `
+      <div class="section">
+        <div class="section-header">
+          <button type="button" class="zt-nav" id="ztWPrev">‹</button>
+          <h3 style="flex:1;text-align:center;">KW ${kw(von)} · ${datumKurz(von)}–${datumKurz(plusTage(von,6))}${von.getFullYear()}</h3>
+          <button type="button" class="zt-nav" id="ztWHeute" title="Aktuelle Woche">●</button>
+          <button type="button" class="zt-nav" id="ztWNext">›</button>
+        </div>
+        <div class="section-body zt-tabelle-wrap">
+          <table class="zt-tabelle">
+            <thead><tr><th></th>${tage.map(d=>`<th class="${tagKey(d)===tagKey(new Date())?'heute':''}">${WOCHENTAGE[d.getDay()]}<br><small>${datumKurz(d)}</small></th>`).join('')}<th>Woche</th></tr></thead>
+            <tbody>${zeilen || '<tr><td colspan="9" class="subtitle">Noch keine Mitarbeiter.</td></tr>'}</tbody>
+          </table>
+          <p class="subtitle" style="margin:10px 0 6px;">Stunden nach Pausenabzug (über 6 Std./Tag −45 Min.). <span class="zt-legende rot">rot</span> = Stempel fehlt · Feld anklicken für Details, Nachtragen und Stornieren.</p>
+        </div>
+      </div>
+      <div id="ztTagDetail"></div>`;
+    el('ztWPrev').onclick = ()=>{ adminMontag = plusTage(adminMontag,-7); adminWoche(); };
+    el('ztWNext').onclick = ()=>{ adminMontag = plusTage(adminMontag,7); adminWoche(); };
+    el('ztWHeute').onclick = ()=>{ adminMontag = montagVon(new Date()); adminWoche(); };
+    box.querySelectorAll('.zt-zelle').forEach(td => td.onclick = ()=>{
+      box.querySelectorAll('.zt-zelle.sel').forEach(x=>x.classList.remove('sel'));
+      td.classList.add('sel');
+      tagDetail(td.dataset.ma, td.dataset.tag, st.stempel);
+    });
+  }catch(e){
+    if(sitzungAbgelaufen(e)) return;
+    box.innerHTML = `<p class="zt-fehlerbox">${escapeHtml(e.message)}</p>`;
+  }
+}
+
+function tagDetail(mid, key, alleStempel){
+  const m = maCache.find(x => x.id === mid) || { name:'?' };
+  const liste = alleStempel.filter(s => s.mitarbeiter_id === mid && tagKey(s.zeit) === key);
+  const d = new Date(key + 'T00:00:00');
+  const box = el('ztTagDetail');
+  box.innerHTML = `
+    <div class="section">
+      <div class="section-header"><h3>${escapeHtml(m.name)} · ${WOCHENTAGE[d.getDay()]} ${datumKurz(d)}</h3></div>
+      <div class="section-body">
+        ${liste.length ? liste.map(s => `<div class="zt-detailzeile">${stempelZeile(s)}${s.storniert ? '' : `<button type="button" class="zt-link zt-rot" data-storno="${s.id}">Stornieren</button>`}</div>`).join('') : '<p class="subtitle">Keine Stempel an diesem Tag.</p>'}
+        <div class="zt-nachtrag">
+          <h4>Stempel nachtragen</h4>
+          <div class="zt-nachtrag-felder">
+            <select id="ztNTyp"><option value="kommen">Kommen</option><option value="gehen">Gehen</option></select>
+            <input type="time" id="ztNZeit" value="07:00">
+            <input id="ztNGrund" placeholder="Grund (Pflicht), z. B. vergessen zu stempeln">
+            <button type="button" class="abn-btn primary" id="ztNOk">Eintragen</button>
+          </div>
+          <p class="subtitle" style="margin:6px 0 0;">Jede Änderung wird mit deinem Namen und dem Grund gespeichert und ist für den Mitarbeiter sichtbar.</p>
+        </div>
+      </div>
+    </div>`;
+  box.querySelectorAll('[data-storno]').forEach(b => b.onclick = async ()=>{
+    const grund = prompt('Grund für die Stornierung:');
+    if(!grund || grund.trim().length < 3){ if(grund !== null) showToast('Bitte einen Grund angeben'); return; }
+    try{ await api('stempel_storno', { id: b.dataset.storno, grund: grund.trim() }); showToast('Storniert'); adminWoche(); }
+    catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+  });
+  el('ztNOk').onclick = async ()=>{
+    const z = /^(\d{2}):(\d{2})$/.exec(el('ztNZeit').value);
+    if(!z){ showToast('Bitte Uhrzeit eingeben'); return; }
+    const zeit = new Date(key + 'T00:00:00'); zeit.setHours(+z[1], +z[2], 0, 0);
+    try{
+      await api('stempel_neu', { mitarbeiter_id: mid, typ: el('ztNTyp').value, zeit: zeit.toISOString(), grund: el('ztNGrund').value.trim() });
+      showToast('Eingetragen'); adminWoche();
+    }catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+  };
+  box.scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+/* ---------- Mitarbeiter & Chips ---------- */
+async function adminMitarbeiter(bearbeitenId){
+  const box = el('ztAdminInhalt');
+  try{
+    const r = await ladeMitarbeiter();
+    if(!el('ztAdminInhalt')) return;
+    const anlern = r.anlernen && r.anlernen[0];
+    const zeilen = r.mitarbeiter.map(m => `
+      <tr class="${m.aktiv?'':'inaktiv'}">
+        <td><strong>${escapeHtml(m.name)}</strong>${m.rolle==='admin'?' <span class="zt-chip">Admin</span>':''}${m.aktiv?'':' <span class="zt-chip">inaktiv</span>'}</td>
+        <td>${m.soll_wochenstunden} h</td>
+        <td>${anlern && anlern.mitarbeiter_id === m.id
+              ? `<span class="zt-anlern">Jetzt Chip ans Terminal halten …</span> <button type="button" class="zt-link" data-abbruch="1">Abbrechen</button>`
+              : (m.chip ? `${escapeHtml(m.chip)} <button type="button" class="zt-link zt-rot" data-chipweg="${m.id}">Entfernen</button>`
+                        : `<button type="button" class="zt-link" data-chip="${m.id}">Chip zuweisen</button>`)}</td>
+        <td><button type="button" class="zt-link" data-edit="${m.id}">Bearbeiten</button></td>
+      </tr>`).join('');
+    const edit = bearbeitenId === 'neu' ? { id:'', name:'', rolle:'monteur', soll_wochenstunden:40, aktiv:true }
+      : r.mitarbeiter.find(m => m.id === bearbeitenId);
+    box.innerHTML = `
+      <div class="section">
+        <div class="section-header"><h3>Mitarbeiter</h3><button type="button" class="abn-btn primary zt-klein" id="ztNeu">+ Neuer Mitarbeiter</button></div>
+        <div class="section-body zt-tabelle-wrap">
+          <table class="zt-tabelle zt-ma-tabelle">
+            <thead><tr><th>Name</th><th>Soll/Woche</th><th>Chip</th><th></th></tr></thead>
+            <tbody>${zeilen || '<tr><td colspan="4" class="subtitle">Noch keine Mitarbeiter.</td></tr>'}</tbody>
+          </table>
+          <p class="subtitle" style="margin:10px 0 6px;">Chip zuweisen: auf „Chip zuweisen“ klicken und innerhalb von 3 Minuten den neuen Chip ans Terminal halten.</p>
+        </div>
+      </div>
+      ${edit ? `
+      <div class="section" id="ztEditBox">
+        <div class="section-header"><h3>${edit.id ? 'Bearbeiten: ' + escapeHtml(edit.name) : 'Neuer Mitarbeiter'}</h3></div>
+        <div class="section-body">
+          <div class="zt-form">
+            <div class="field"><label>Name</label><input id="ztEName" value="${escapeHtml(edit.name)}"></div>
+            <div class="field"><label>Rolle</label><select id="ztERolle">
+              <option value="monteur" ${edit.rolle==='monteur'?'selected':''}>Mitarbeiter (sieht nur eigene Zeiten)</option>
+              <option value="admin" ${edit.rolle==='admin'?'selected':''}>Admin (Büro – darf alles)</option></select></div>
+            <div class="field"><label>Sollstunden pro Woche</label><input id="ztESoll" type="number" min="0" max="60" step="0.5" value="${edit.soll_wochenstunden}"></div>
+            <div class="field"><label>${edit.id ? 'Neue PIN <span class="hint">— leer lassen = unverändert</span>' : 'PIN (4 Ziffern)'}</label><input id="ztEPin" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+            ${edit.id ? `<label class="consent-check"><input type="checkbox" id="ztEAktiv" ${edit.aktiv?'checked':''}><span><span class="cc-title">Aktiv</span><span class="cc-text">Deaktivierte Mitarbeiter können sich nicht mehr anmelden und nicht stempeln. Ihre Zeiten bleiben erhalten.</span></span></label>` : ''}
+          </div>
+          <p class="login-error" id="ztEFehler">&nbsp;</p>
+          <button type="button" class="abn-btn primary" id="ztESpeichern">Speichern</button>
+          <button type="button" class="abn-btn light" id="ztEAbbruch">Abbrechen</button>
+        </div>
+      </div>` : ''}`;
+    el('ztNeu').onclick = ()=> adminMitarbeiter('neu');
+    box.querySelectorAll('[data-edit]').forEach(b => b.onclick = ()=> adminMitarbeiter(b.dataset.edit));
+    box.querySelectorAll('[data-chip]').forEach(b => b.onclick = async ()=>{
+      try{ await api('chip_anlernen', { mitarbeiter_id: b.dataset.chip }); adminMitarbeiter(); }
+      catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+    });
+    box.querySelectorAll('[data-abbruch]').forEach(b => b.onclick = async ()=>{
+      try{ await api('chip_abbrechen'); adminMitarbeiter(); }catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+    });
+    box.querySelectorAll('[data-chipweg]').forEach(b => b.onclick = async ()=>{
+      if(!confirm('Chip wirklich entfernen? Der Chip funktioniert danach nicht mehr.')) return;
+      try{ await api('chip_entfernen', { mitarbeiter_id: b.dataset.chipweg }); adminMitarbeiter(); }
+      catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+    });
+    if(edit){
+      el('ztEAbbruch').onclick = ()=> adminMitarbeiter();
+      el('ztESpeichern').onclick = async ()=>{
+        const daten = {
+          id: edit.id || undefined,
+          name: el('ztEName').value.trim(),
+          rolle: el('ztERolle').value,
+          soll_wochenstunden: Number(el('ztESoll').value),
+          pin: el('ztEPin').value.trim() || undefined,
+          aktiv: el('ztEAktiv') ? el('ztEAktiv').checked : true,
+        };
+        try{ await api('ma_speichern', daten); showToast('Gespeichert'); adminMitarbeiter(); }
+        catch(e){ if(!sitzungAbgelaufen(e)) el('ztEFehler').textContent = e.message; }
+      };
+      if(bearbeitenId) el('ztEditBox').scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+    // Während eine Chip-Zuweisung läuft: alle 3 s nachsehen, ob der Chip angekommen ist
+    if(anlernTimer){ clearInterval(anlernTimer); anlernTimer = null; }
+    if(anlern){
+      const wer = anlern.mitarbeiter_id;
+      anlernTimer = setInterval(async ()=>{
+        if(adminTab !== 'mitarbeiter' || !el('ztAdminInhalt')){ clearInterval(anlernTimer); anlernTimer = null; return; }
+        try{
+          const r2 = await api('ma_liste');
+          const nochOffen = r2.anlernen && r2.anlernen.length;
+          if(!nochOffen){
+            clearInterval(anlernTimer); anlernTimer = null;
+            const m = r2.mitarbeiter.find(x => x.id === wer);
+            showToast(m && m.chip ? 'Chip zugewiesen: ' + m.name : 'Zuweisung abgelaufen');
+            adminMitarbeiter();
+          }
+        }catch(e){}
+      }, 3000);
+    }
+  }catch(e){
+    if(sitzungAbgelaufen(e)) return;
+    box.innerHTML = `<p class="zt-fehlerbox">${escapeHtml(e.message)}</p>`;
+  }
+}
+
+/* ---------- Terminal einrichten ---------- */
+async function adminTerminal(){
+  const box = el('ztAdminInhalt');
+  const terminalUrl = location.origin + location.pathname + '?terminal=1';
+  const hier = !!lsGet(TERMINAL_KEY);
+  let liste = [];
+  try{ liste = (await api('terminal_liste')).terminals; }catch(e){ if(sitzungAbgelaufen(e)) return; }
+  if(!el('ztAdminInhalt')) return;
+  box.innerHTML = `
+    <div class="section">
+      <div class="section-header"><h3>Stempel-Terminal</h3></div>
+      <div class="section-body">
+        <ol class="zt-schritte">
+          <li>Diese Seite <strong>auf dem Tablet</strong> öffnen (in Fully Kiosk) und hier als Admin anmelden.</li>
+          <li>Auf <strong>„Dieses Gerät als Terminal einrichten“</strong> tippen.</li>
+          <li>In Fully Kiosk die Start-URL auf diese Adresse setzen:<br><code class="zt-code">${escapeHtml(terminalUrl)}</code></li>
+        </ol>
+        ${hier ? '<p class="zt-ok">✓ Dieses Gerät ist bereits als Terminal eingerichtet.</p>' : ''}
+        <div class="field"><label>Name des Terminals</label><input id="ztTName" value="Terminal Werkstatt"></div>
+        <button type="button" class="abn-btn primary" id="ztTEinrichten">Dieses Gerät als Terminal einrichten</button>
+        ${hier ? '<button type="button" class="abn-btn light" id="ztTOeffnen">Terminal-Ansicht öffnen</button>' : ''}
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-header"><h3>Eingerichtete Terminals</h3></div>
+      <div class="section-body">
+        ${liste.length ? liste.map(t => `<div class="zt-row" style="grid-template-columns:1fr auto;">
+          <div><strong>${escapeHtml(t.name)}</strong>${t.aktiv?'':' <span class="zt-chip">deaktiviert</span>'}<br>
+          <span class="subtitle">Zuletzt aktiv: ${t.zuletzt_am ? datumKurz(t.zuletzt_am) + ' ' + uhrzeit(t.zuletzt_am) : '—'}</span></div>
+          ${t.aktiv ? `<button type="button" class="zt-link zt-rot" data-tweg="${t.id}">Deaktivieren</button>` : ''}
+        </div>`).join('') : '<p class="subtitle">Noch kein Terminal eingerichtet.</p>'}
+      </div>
+    </div>`;
+  el('ztTEinrichten').onclick = async ()=>{
+    try{
+      const r = await api('terminal_einrichten', { name: el('ztTName').value.trim() });
+      lsSet(TERMINAL_KEY, r.terminal_token);
+      showToast('Terminal eingerichtet');
+      if(confirm('Terminal eingerichtet. Jetzt die Terminal-Ansicht öffnen?')) location.href = terminalUrl;
+      else adminTerminal();
+    }catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+  };
+  if(el('ztTOeffnen')) el('ztTOeffnen').onclick = ()=>{ location.href = terminalUrl; };
+  box.querySelectorAll('[data-tweg]').forEach(b => b.onclick = async ()=>{
+    if(!confirm('Terminal deaktivieren? Dort kann dann nicht mehr gestempelt werden.')) return;
+    try{ await api('terminal_deaktivieren', { id: b.dataset.tweg }); adminTerminal(); }
+    catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
   });
 }
 
-/* ---- Buchen ---- */
-async function buchen(typ){
-  if(gpsLaeuft) return;
-  const buchung = new Date();
-  const zeitWert = (el('ztZeit') && el('ztZeit').value) || '';
-  let angegeben = new Date(buchung);
-  const m = /^(\d{2}):(\d{2})$/.exec(zeitWert);
-  if(m){ angegeben.setHours(+m[1], +m[2], 0, 0); }
-  // Liegt die angegebene Uhrzeit "in der Zukunft" (z. B. 23:50 nach Mitternacht gebucht) → Vortag
-  if(angegeben - buchung > 60*60000){ angegeben.setDate(angegeben.getDate()-1); }
-
-  const list = meineBuchungen();
-  const letzte = list[list.length-1];
-  if(angegeben - buchung > NACHTRAG_TOLERANZ_MIN*60000){
-    showToast('Uhrzeit liegt in der Zukunft'); return;
+/* ============================================================
+   TERMINAL-MODUS (Wand-Tablet, Aufruf mit ?terminal=1)
+   ============================================================ */
+function startTerminal(){
+  const tt = lsGet(TERMINAL_KEY);
+  document.body.classList.add('zt-terminal-body');
+  document.body.innerHTML = `
+    <div class="zt-terminal">
+      <div class="zt-t-kopf">
+        <div><div class="zt-t-uhr" id="ztTUhr">--:--</div><div class="zt-t-datum" id="ztTDatum"></div></div>
+        <div class="zt-t-marke">Völzke<br><span>Zeiterfassung</span></div>
+      </div>
+      <div class="zt-t-meldung" id="ztTMeldung"><div class="zt-t-icon">💳</div><div>Chip an den Leser halten</div></div>
+      <div class="zt-t-anlern" id="ztTAnlern" style="display:none;"></div>
+      <div class="zt-t-kacheln" id="ztTKacheln"></div>
+      <div class="zt-t-fuss" id="ztTFuss"></div>
+    </div>`;
+  if(!tt){
+    el('ztTMeldung').className = 'zt-t-meldung fehler';
+    el('ztTMeldung').innerHTML = `<div class="zt-t-icon">⚙️</div><div>Terminal nicht eingerichtet</div>
+      <small>App normal öffnen → Zeiterfassung → als Admin anmelden → Verwaltung → Terminal → „Dieses Gerät als Terminal einrichten“.</small>
+      <a class="zt-t-btn" href="${location.pathname}">App öffnen</a>`;
+    return;
   }
-  if(letzte && new Date(angegeben) < new Date(letzte.angegeben)){
-    showToast('Uhrzeit liegt vor der letzten Buchung (' + uhrzeit(letzte.angegeben) + ')'); return;
+  let puffer = '', letzteTaste = 0, meldungTimer = null, scanLaeuft = false, statusTimer = null, audio = null;
+
+  function uhr(){
+    const d = new Date();
+    el('ztTUhr').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    el('ztTDatum').textContent = d.toLocaleDateString('de-DE', { weekday:'long', day:'numeric', month:'long' });
+  }
+  uhr(); setInterval(uhr, 5000);
+
+  function ton(ok){
+    try{
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = ok ? 880 : 220; o.type = ok ? 'sine' : 'square';
+      g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + (ok ? 0.15 : 0.4));
+    }catch(e){}
+  }
+  function meldung(cls, icon, text, klein, dauer){
+    const m = el('ztTMeldung');
+    m.className = 'zt-t-meldung ' + cls;
+    m.innerHTML = `<div class="zt-t-icon">${icon}</div><div>${text}</div>${klein ? `<small>${klein}</small>` : ''}`;
+    clearTimeout(meldungTimer);
+    if(dauer) meldungTimer = setTimeout(()=> meldung('', '💳', 'Chip an den Leser halten'), dauer);
   }
 
-  gpsLaeuft = true; render();
-  const pos = await holePosition();
-  gpsLaeuft = false;
-
-  const eintrag = {
-    id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
-    user: nutzerName(),
-    typ,
-    buchung: buchung.toISOString(),
-    angegeben: angegeben.toISOString(),
-    nachtrag: Math.abs(buchung - angegeben) > NACHTRAG_TOLERANZ_MIN*60000,
-    gps: pos.gps,
-    gpsFehler: pos.fehler,
-    quelle: 'app',
-  };
-  const alle = ladeBuchungen();
-  alle.push(eintrag);
-  if(speichereBuchungen(alle)){
-    showToast((typ === 'kommen' ? 'Kommen' : 'Gehen') + ' gebucht: ' + uhrzeit(eintrag.angegeben) + (pos.gps ? '' : ' (ohne Standort)'));
+  async function status(){
+    try{
+      const r = await api('term_status', { terminal_token: tt, token: undefined });
+      el('ztTKacheln').innerHTML = r.mitarbeiter.map(m =>
+        `<div class="zt-t-kachel ${m.drin?'drin':''}"><span class="zt-t-punkt"></span>${escapeHtml(m.name)}</div>`).join('');
+      const a = el('ztTAnlern');
+      if(r.anlernen){
+        a.style.display = 'block';
+        a.innerHTML = `🔑 Chip-Zuweisung für <strong>${escapeHtml(r.anlernen.name || '?')}</strong>: jetzt den neuen Chip an den Leser halten`;
+      } else a.style.display = 'none';
+      el('ztTFuss').textContent = r.terminal + ' · aktualisiert ' + uhrzeit(new Date());
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(status, r.anlernen ? 3000 : 20000);
+    }catch(e){
+      el('ztTFuss').textContent = '⚠ ' + e.message;
+      if(e.status === 401) meldung('fehler', '⚙️', 'Terminal nicht mehr freigegeben', 'Bitte im Büro neu einrichten lassen.');
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(status, 15000);
+    }
   }
-  render();
+
+  async function scan(uid){
+    if(scanLaeuft) return;
+    scanLaeuft = true;
+    meldung('', '⏳', 'Einen Moment …');
+    try{
+      const r = await api('term_scan', { terminal_token: tt, uid, token: undefined });
+      const vorname = escapeHtml(String(r.name || '').split(' ')[0]);
+      if(r.ergebnis === 'gestempelt'){
+        ton(true);
+        const h = new Date().getHours(); const gruss = h < 11 ? 'Guten Morgen' : (h < 17 ? 'Hallo' : 'Guten Abend');
+        if(r.typ === 'kommen') meldung('kommen', '👋', `${gruss}, ${vorname}!`, `Eingestempelt um ${uhrzeit(r.zeit)} Uhr`, 4000);
+        else meldung('gehen', '🏁', `Schönen Feierabend, ${vorname}!`, `Ausgestempelt um ${uhrzeit(r.zeit)} Uhr`, 4000);
+      } else if(r.ergebnis === 'doppelt'){
+        ton(true);
+        meldung('hinweis', 'ℹ️', `${vorname}, schon gestempelt`, `${r.typ === 'kommen' ? 'Kommen' : 'Gehen'} um ${uhrzeit(r.zeit)} Uhr`, 4000);
+      } else if(r.ergebnis === 'angelernt'){
+        ton(true);
+        meldung('kommen', '🔑', `Chip zugewiesen: ${escapeHtml(r.name)}`, 'Ab jetzt kann mit diesem Chip gestempelt werden.', 5000);
+      } else if(r.ergebnis === 'inaktiv'){
+        ton(false);
+        meldung('fehler', '⛔', 'Chip gesperrt', 'Bitte im Büro melden.', 5000);
+      } else {
+        ton(false);
+        meldung('fehler', '❓', 'Chip unbekannt', 'Dieser Chip ist keinem Mitarbeiter zugeordnet.', 5000);
+      }
+      status();
+    }catch(e){
+      ton(false);
+      meldung('fehler', '⚠️', 'Stempeln fehlgeschlagen', e.message + ' – bitte nochmal versuchen', 6000);
+    }
+    scanLaeuft = false;
+  }
+
+  // Der USB-Leser verhält sich wie eine Tastatur: Ziffern + Enter, sehr schnell hintereinander.
+  document.addEventListener('keydown', e=>{
+    const jetzt = Date.now();
+    if(jetzt - letzteTaste > 400) puffer = '';
+    letzteTaste = jetzt;
+    if(e.key === 'Enter'){
+      const uid = puffer.trim(); puffer = '';
+      if(uid.length >= 4) scan(uid);
+      e.preventDefault();
+      return;
+    }
+    if(e.key && e.key.length === 1){ puffer += e.key; e.preventDefault(); }
+  });
+  status();
 }
 
-/* ---- Export / Löschen ---- */
-function exportCsv(){
-  const list = meineBuchungen();
-  if(!list.length){ showToast('Noch keine Buchungen'); return; }
-  const kopf = ['Mitarbeiter','Art','Angegebene Zeit','Buchungszeitpunkt','Nachgetragen','Breitengrad','Längengrad','Genauigkeit (m)','Standort-Hinweis'];
-  const fmt = iso => { const d = new Date(iso); return `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const zeilen = list.map(b => [
-    b.user, b.typ === 'kommen' ? 'Kommen' : 'Gehen', fmt(b.angegeben), fmt(b.buchung), b.nachtrag ? 'ja' : 'nein',
-    b.gps ? String(b.gps.lat).replace('.',',') : '', b.gps ? String(b.gps.lng).replace('.',',') : '', b.gps ? b.gps.genauigkeit : '', b.gpsFehler || ''
-  ]);
-  const csv = '﻿' + [kopf, ...zeilen].map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(';')).join('\r\n');
-  const name = 'Zeiterfassung_' + nutzerName().replace(/[^a-z0-9äöüß]+/gi,'_') + '_' + tagKey(new Date()) + '.csv';
-  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
-  let file = null;
-  try{ file = new File([blob], name, { type:'text/csv' }); }catch(e){}
-  if(file && navigator.canShare && navigator.canShare({ files:[file] })){
-    navigator.share({ files:[file], title:name }).catch(()=>{});
-  } else {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(()=>URL.revokeObjectURL(url), 4000);
-  }
-}
-
-function loeschen(){
-  if(!confirm('Alle Test-Buchungen von ' + nutzerName() + ' auf diesem Gerät löschen?')) return;
-  const name = nutzerName();
-  speichereBuchungen(ladeBuchungen().filter(b => b.user !== name));
-  showToast('Testdaten gelöscht');
-  render();
-}
-
-function open(){ render(); }
-
-return { open };
+return { open, startTerminal };
 }
 </script>
 
@@ -7522,7 +8030,7 @@ const TOOL_CATALOG = {
   zeiterfassung: {
     icon: '⏱️',
     title: 'Zeiterfassung',
-    desc: 'Prototyp · Kommen/Gehen mit Uhrzeit & Standort (🔒 Code)',
+    desc: 'Kommen/Gehen stempeln · Wochenübersicht · Verwaltung',
     direct: true
   },
   checklisten: {
@@ -8300,7 +8808,7 @@ function openDirectTool(key){
 
 function openZeiterfassung(){
   currentBack = showHome;
-  el('headerTitle').innerHTML = 'Zeiterfassung<span id="headerSubtitle">Prototyp · Völzke Heizung · Lüftung · Sanitär</span>';
+  el('headerTitle').innerHTML = 'Zeiterfassung<span id="headerSubtitle">Völzke Heizung · Lüftung · Sanitär</span>';
   setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:true });
   shellZeitApp.open();
 }
@@ -8375,7 +8883,8 @@ el('backBtn').onclick = goBack;
 el('logoutBtn').onclick = logout;
 
 initApps();
-startAuth();
+if(new URLSearchParams(location.search).has('terminal')) shellZeitApp.startTerminal();
+else startAuth();
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{

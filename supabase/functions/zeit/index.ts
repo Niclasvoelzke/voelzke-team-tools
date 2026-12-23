@@ -1,0 +1,387 @@
+// Völzke Team Tools – Zeiterfassung (Server-Funktion)
+// Alle Datenzugriffe laufen hierüber. Die Tabellen sind per RLS für den Browser gesperrt.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const db = createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  { auth: { persistSession: false } },
+);
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type, authorization, apikey, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const SITZUNG_TAGE = 180;
+const MAX_FEHLVERSUCHE = 5;
+const SPERRE_MIN = 15;
+const DOPPEL_SEK = 60;          // zweiter Scan innerhalb dieser Zeit wird ignoriert
+const OFFEN_MAX_STUNDEN = 16;   // länger offenes "Kommen" gilt als vergessenes Gehen
+const ANLERN_MIN = 3;
+
+class Fehler extends Error {
+  status: number;
+  constructor(msg: string, status = 400) { super(msg); this.status = status; }
+}
+
+function antwort(daten: unknown, status = 200) {
+  return new Response(JSON.stringify(daten), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  });
+}
+
+const enc = new TextEncoder();
+function hex(buf: ArrayBuffer) {
+  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function sha256(s: string) {
+  return hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+}
+async function pinHash(pin: string, salt: string) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000 },
+    key,
+    256,
+  );
+  return hex(bits);
+}
+function zufall(bytes = 32) {
+  const a = crypto.getRandomValues(new Uint8Array(bytes));
+  return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function pruefePin(pin: unknown) {
+  if (typeof pin !== "string" || !/^\d{4}$/.test(pin)) throw new Fehler("PIN muss aus 4 Ziffern bestehen");
+  return pin;
+}
+function normUid(uid: unknown) {
+  const u = String(uid ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (u.length < 4 || u.length > 40) throw new Fehler("Chip-Nummer ungültig");
+  return u;
+}
+function maskeUid(u: string | null) {
+  return u ? "…" + u.slice(-4) : null;
+}
+function datum(v: unknown, feld: string) {
+  const d = new Date(String(v ?? ""));
+  if (isNaN(d.getTime())) throw new Fehler(`${feld} ist kein gültiges Datum`);
+  return d;
+}
+async function log(akteur: string | null, aktion: string, details: unknown) {
+  await db.from("protokoll").insert({ akteur_id: akteur, aktion, details });
+}
+function pruefe<T>(r: { data: T; error: { message: string } | null }): T {
+  if (r.error) throw new Fehler("Datenbankfehler: " + r.error.message, 500);
+  return r.data;
+}
+
+// ---------- Sitzungen ----------
+async function neueSitzung(mitarbeiterId: string) {
+  const token = zufall();
+  const ablauf = new Date(Date.now() + SITZUNG_TAGE * 864e5).toISOString();
+  pruefe(await db.from("sitzungen").insert({ token_hash: await sha256(token), mitarbeiter_id: mitarbeiterId, ablauf }));
+  return token;
+}
+
+type MA = {
+  id: string; name: string; rolle: string; aktiv: boolean; soll_wochenstunden: number;
+  chip_uid: string | null;
+};
+
+async function nutzerAusToken(token: unknown): Promise<MA> {
+  if (typeof token !== "string" || token.length < 20) throw new Fehler("Bitte neu anmelden", 401);
+  const th = await sha256(token);
+  const s = pruefe(await db.from("sitzungen").select("mitarbeiter_id, ablauf, zuletzt_am").eq("token_hash", th).maybeSingle());
+  if (!s || new Date(s.ablauf) < new Date()) throw new Fehler("Bitte neu anmelden", 401);
+  const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, soll_wochenstunden, chip_uid").eq("id", s.mitarbeiter_id).maybeSingle());
+  if (!m || !m.aktiv) throw new Fehler("Zugang deaktiviert", 401);
+  if (Date.now() - new Date(s.zuletzt_am).getTime() > 864e5) {
+    await db.from("sitzungen").update({
+      zuletzt_am: new Date().toISOString(),
+      ablauf: new Date(Date.now() + SITZUNG_TAGE * 864e5).toISOString(),
+    }).eq("token_hash", th);
+  }
+  return m as MA;
+}
+
+async function terminalAusToken(token: unknown) {
+  if (typeof token !== "string" || token.length < 20) throw new Fehler("Terminal nicht eingerichtet", 401);
+  const t = pruefe(await db.from("terminals").select("id, name, aktiv").eq("token_hash", await sha256(token)).maybeSingle());
+  if (!t || !t.aktiv) throw new Fehler("Terminal nicht eingerichtet", 401);
+  await db.from("terminals").update({ zuletzt_am: new Date().toISOString() }).eq("id", t.id);
+  return t as { id: string; name: string };
+}
+
+// ---------- Stempel-Logik ----------
+async function letzterStempel(mid: string) {
+  return pruefe(await db.from("stempel").select("id, typ, zeit, gebucht_um")
+    .eq("mitarbeiter_id", mid).eq("storniert", false)
+    .order("zeit", { ascending: false }).limit(1).maybeSingle());
+}
+function istOffen(letzter: { typ: string; zeit: string } | null) {
+  return !!letzter && letzter.typ === "kommen" &&
+    Date.now() - new Date(letzter.zeit).getTime() < OFFEN_MAX_STUNDEN * 36e5;
+}
+async function stempeln(mid: string, extra: Record<string, unknown>) {
+  const letzter = await letzterStempel(mid);
+  if (letzter && Date.now() - new Date(letzter.gebucht_um).getTime() < DOPPEL_SEK * 1000) {
+    return { doppelt: true, typ: letzter.typ, zeit: letzter.zeit };
+  }
+  const typ = istOffen(letzter) ? "gehen" : "kommen";
+  const jetzt = new Date().toISOString();
+  const neu = pruefe(await db.from("stempel").insert({ mitarbeiter_id: mid, typ, zeit: jetzt, gebucht_um: jetzt, ...extra })
+    .select("id, typ, zeit").single());
+  return { doppelt: false, typ: neu.typ, zeit: neu.zeit };
+}
+
+// ---------- Aktionen ----------
+type Body = Record<string, unknown>;
+
+async function oeffentlich(a: string, b: Body) {
+  if (a === "namen") {
+    const liste = pruefe(await db.from("mitarbeiter").select("id, name").eq("aktiv", true).not("pin_hash", "is", null).order("name"));
+    const { count } = await db.from("mitarbeiter").select("id", { count: "exact", head: true }).eq("rolle", "admin");
+    return { eingerichtet: (count ?? 0) > 0, mitarbeiter: liste };
+  }
+  if (a === "setup") {
+    const { count } = await db.from("mitarbeiter").select("id", { count: "exact", head: true }).eq("rolle", "admin");
+    if ((count ?? 0) > 0) throw new Fehler("Ist bereits eingerichtet", 403);
+    const soll = pruefe(await db.from("einstellungen").select("wert").eq("schluessel", "setup_code_hash").maybeSingle());
+    if (!soll || (await sha256("setup:" + String(b.code ?? ""))) !== soll.wert) throw new Fehler("Einrichtungscode falsch", 403);
+    const name = String(b.name ?? "").trim();
+    if (name.length < 2) throw new Fehler("Bitte Namen eingeben");
+    const pin = pruefePin(b.pin);
+    const salt = zufall(16);
+    const m = pruefe(await db.from("mitarbeiter").insert({ name, rolle: "admin", pin_salt: salt, pin_hash: await pinHash(pin, salt) })
+      .select("id, name, rolle").single());
+    await db.from("einstellungen").delete().eq("schluessel", "setup_code_hash");
+    await log(m.id, "setup", { name });
+    return { token: await neueSitzung(m.id), name: m.name, rolle: m.rolle };
+  }
+  if (a === "login") {
+    const pin = pruefePin(b.pin);
+    const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, pin_hash, pin_salt, fehlversuche, gesperrt_bis")
+      .eq("id", String(b.mitarbeiter_id ?? "")).maybeSingle());
+    if (!m || !m.aktiv || !m.pin_hash) throw new Fehler("Anmeldung nicht möglich", 403);
+    if (m.gesperrt_bis && new Date(m.gesperrt_bis) > new Date()) {
+      const min = Math.ceil((new Date(m.gesperrt_bis).getTime() - Date.now()) / 60000);
+      throw new Fehler(`Zu viele Fehlversuche – bitte in ${min} Min. erneut versuchen`, 429);
+    }
+    if ((await pinHash(pin, m.pin_salt)) !== m.pin_hash) {
+      const n = (m.fehlversuche ?? 0) + 1;
+      const upd = n >= MAX_FEHLVERSUCHE
+        ? { fehlversuche: 0, gesperrt_bis: new Date(Date.now() + SPERRE_MIN * 60000).toISOString() }
+        : { fehlversuche: n };
+      await db.from("mitarbeiter").update(upd).eq("id", m.id);
+      throw new Fehler("PIN falsch", 403);
+    }
+    await db.from("mitarbeiter").update({ fehlversuche: 0, gesperrt_bis: null }).eq("id", m.id);
+    return { token: await neueSitzung(m.id), name: m.name, rolle: m.rolle };
+  }
+  return undefined;
+}
+
+async function alsMitarbeiter(a: string, b: Body, ich: MA) {
+  if (a === "ich") {
+    const letzter = await letzterStempel(ich.id);
+    return {
+      id: ich.id, name: ich.name, rolle: ich.rolle, soll_wochenstunden: ich.soll_wochenstunden,
+      chip: !!ich.chip_uid, offen: istOffen(letzter) ? letzter!.zeit : null,
+    };
+  }
+  if (a === "stempeln") {
+    const lat = typeof b.lat === "number" ? b.lat : null;
+    const lng = typeof b.lng === "number" ? b.lng : null;
+    return await stempeln(ich.id, {
+      quelle: "handy", lat, lng,
+      genauigkeit: typeof b.genauigkeit === "number" ? Math.round(b.genauigkeit) : null,
+      standort_fehler: lat == null ? String(b.standort_fehler ?? "kein Standort").slice(0, 120) : null,
+    });
+  }
+  if (a === "meine_stempel") {
+    const von = datum(b.von, "von"), bis = datum(b.bis, "bis");
+    const liste = pruefe(await db.from("stempel")
+      .select("id, typ, zeit, gebucht_um, quelle, lat, lng, genauigkeit, standort_fehler, grund, storniert, storniert_grund, storniert_am")
+      .eq("mitarbeiter_id", ich.id).gte("zeit", von.toISOString()).lt("zeit", bis.toISOString()).order("zeit"));
+    return { stempel: liste };
+  }
+  if (a === "abmelden") {
+    await db.from("sitzungen").delete().eq("token_hash", await sha256(String(b.token)));
+    return { ok: true };
+  }
+  return undefined;
+}
+
+async function alsAdmin(a: string, b: Body, ich: MA) {
+  if (a === "ma_liste") {
+    const liste = pruefe(await db.from("mitarbeiter")
+      .select("id, name, rolle, aktiv, chip_uid, soll_wochenstunden, gesperrt_bis, pin_hash").order("name"));
+    const anlern = pruefe(await db.from("chip_anlernen").select("id, mitarbeiter_id, gueltig_bis")
+      .eq("erledigt", false).gt("gueltig_bis", new Date().toISOString()));
+    return {
+      mitarbeiter: liste.map((m: Record<string, unknown>) => ({
+        id: m.id, name: m.name, rolle: m.rolle, aktiv: m.aktiv, soll_wochenstunden: m.soll_wochenstunden,
+        chip: maskeUid(m.chip_uid as string | null), pin: !!m.pin_hash, gesperrt_bis: m.gesperrt_bis,
+      })),
+      anlernen: anlern,
+    };
+  }
+  if (a === "ma_speichern") {
+    const name = String(b.name ?? "").trim();
+    if (name.length < 2) throw new Fehler("Bitte Namen eingeben");
+    const rolle = b.rolle === "admin" ? "admin" : "monteur";
+    const soll = Number(b.soll_wochenstunden ?? 40);
+    if (!(soll >= 0 && soll <= 60)) throw new Fehler("Sollstunden ungültig");
+    const daten: Record<string, unknown> = { name, rolle, soll_wochenstunden: soll, aktiv: b.aktiv !== false };
+    if (b.pin) {
+      const salt = zufall(16);
+      daten.pin_salt = salt;
+      daten.pin_hash = await pinHash(pruefePin(b.pin), salt);
+      daten.fehlversuche = 0;
+      daten.gesperrt_bis = null;
+    }
+    if (b.id) {
+      if (b.id === ich.id && (rolle !== "admin" || daten.aktiv === false)) throw new Fehler("Du kannst dir selbst die Admin-Rechte nicht nehmen");
+      const r = await db.from("mitarbeiter").update(daten).eq("id", String(b.id));
+      if (r.error) throw new Fehler(r.error.code === "23505" ? "Name ist schon vergeben" : r.error.message);
+      if (daten.aktiv === false || daten.pin_hash) await db.from("sitzungen").delete().eq("mitarbeiter_id", String(b.id));
+      await log(ich.id, "ma_geaendert", { id: b.id, name, rolle, aktiv: daten.aktiv, pin_neu: !!b.pin });
+      return { ok: true };
+    }
+    if (!b.pin) throw new Fehler("Bitte eine PIN vergeben");
+    const r = await db.from("mitarbeiter").insert(daten).select("id").single();
+    if (r.error) throw new Fehler(r.error.code === "23505" ? "Name ist schon vergeben" : r.error.message);
+    await log(ich.id, "ma_angelegt", { id: r.data.id, name, rolle });
+    return { ok: true, id: r.data.id };
+  }
+  if (a === "chip_anlernen") {
+    const mid = String(b.mitarbeiter_id ?? "");
+    await db.from("chip_anlernen").update({ erledigt: true }).eq("erledigt", false);
+    const bis = new Date(Date.now() + ANLERN_MIN * 60000).toISOString();
+    pruefe(await db.from("chip_anlernen").insert({ mitarbeiter_id: mid, gueltig_bis: bis, angefordert_von: ich.id }));
+    return { gueltig_bis: bis };
+  }
+  if (a === "chip_abbrechen") {
+    await db.from("chip_anlernen").update({ erledigt: true }).eq("erledigt", false);
+    return { ok: true };
+  }
+  if (a === "chip_entfernen") {
+    pruefe(await db.from("mitarbeiter").update({ chip_uid: null }).eq("id", String(b.mitarbeiter_id ?? "")));
+    await log(ich.id, "chip_entfernt", { mitarbeiter_id: b.mitarbeiter_id });
+    return { ok: true };
+  }
+  if (a === "stempel_liste") {
+    const von = datum(b.von, "von"), bis = datum(b.bis, "bis");
+    let q = db.from("stempel")
+      .select("id, mitarbeiter_id, typ, zeit, gebucht_um, quelle, lat, lng, genauigkeit, standort_fehler, grund, storniert, storniert_grund, erstellt_von")
+      .gte("zeit", von.toISOString()).lt("zeit", bis.toISOString()).order("zeit");
+    if (b.mitarbeiter_id) q = q.eq("mitarbeiter_id", String(b.mitarbeiter_id));
+    return { stempel: pruefe(await q) };
+  }
+  if (a === "stempel_neu") {
+    const grund = String(b.grund ?? "").trim();
+    if (grund.length < 3) throw new Fehler("Bitte einen Grund angeben");
+    const typ = b.typ === "gehen" ? "gehen" : "kommen";
+    const zeit = datum(b.zeit, "Zeit");
+    const neu = pruefe(await db.from("stempel").insert({
+      mitarbeiter_id: String(b.mitarbeiter_id ?? ""), typ, zeit: zeit.toISOString(), quelle: "buero",
+      erstellt_von: ich.id, grund,
+    }).select("id").single());
+    await log(ich.id, "stempel_neu", { id: neu.id, mitarbeiter_id: b.mitarbeiter_id, typ, zeit, grund });
+    return { ok: true };
+  }
+  if (a === "stempel_storno") {
+    const grund = String(b.grund ?? "").trim();
+    if (grund.length < 3) throw new Fehler("Bitte einen Grund angeben");
+    pruefe(await db.from("stempel").update({
+      storniert: true, storniert_grund: grund, storniert_von: ich.id, storniert_am: new Date().toISOString(),
+    }).eq("id", String(b.id ?? "")));
+    await log(ich.id, "stempel_storno", { id: b.id, grund });
+    return { ok: true };
+  }
+  if (a === "terminal_einrichten") {
+    const token = zufall();
+    const name = String(b.name ?? "Terminal").trim().slice(0, 60) || "Terminal";
+    const t = pruefe(await db.from("terminals").insert({ name, token_hash: await sha256(token), erstellt_von: ich.id })
+      .select("id").single());
+    await log(ich.id, "terminal_eingerichtet", { id: t.id, name });
+    return { terminal_token: token, name };
+  }
+  if (a === "terminal_liste") {
+    return { terminals: pruefe(await db.from("terminals").select("id, name, aktiv, erstellt_am, zuletzt_am").order("erstellt_am")) };
+  }
+  if (a === "terminal_deaktivieren") {
+    pruefe(await db.from("terminals").update({ aktiv: false }).eq("id", String(b.id ?? "")));
+    await log(ich.id, "terminal_deaktiviert", { id: b.id });
+    return { ok: true };
+  }
+  return undefined;
+}
+
+async function alsTerminal(a: string, b: Body) {
+  if (a === "term_status") {
+    const t = await terminalAusToken(b.terminal_token);
+    const liste = pruefe(await db.from("mitarbeiter").select("id, name").eq("aktiv", true).order("name"));
+    const seit = new Date(Date.now() - OFFEN_MAX_STUNDEN * 36e5).toISOString();
+    const st = pruefe(await db.from("stempel").select("mitarbeiter_id, typ, zeit")
+      .eq("storniert", false).gte("zeit", seit).order("zeit"));
+    const letzte: Record<string, { typ: string; zeit: string }> = {};
+    st.forEach((s: { mitarbeiter_id: string; typ: string; zeit: string }) => { letzte[s.mitarbeiter_id] = s; });
+    const anlern = pruefe(await db.from("chip_anlernen").select("mitarbeiter_id, gueltig_bis")
+      .eq("erledigt", false).gt("gueltig_bis", new Date().toISOString()).limit(1).maybeSingle());
+    let anlernName = null;
+    if (anlern) anlernName = liste.find((m: { id: string }) => m.id === anlern.mitarbeiter_id)?.name ?? null;
+    return {
+      terminal: t.name,
+      mitarbeiter: liste.map((m: { id: string; name: string }) => ({ name: m.name, drin: letzte[m.id]?.typ === "kommen" })),
+      anlernen: anlern ? { name: anlernName, gueltig_bis: anlern.gueltig_bis } : null,
+    };
+  }
+  if (a === "term_scan") {
+    const t = await terminalAusToken(b.terminal_token);
+    const uid = normUid(b.uid);
+    const m = pruefe(await db.from("mitarbeiter").select("id, name, aktiv").eq("chip_uid", uid).maybeSingle());
+    if (!m) {
+      const anlern = pruefe(await db.from("chip_anlernen").select("id, mitarbeiter_id")
+        .eq("erledigt", false).gt("gueltig_bis", new Date().toISOString()).limit(1).maybeSingle());
+      if (!anlern) return { ergebnis: "unbekannt" };
+      pruefe(await db.from("mitarbeiter").update({ chip_uid: uid }).eq("id", anlern.mitarbeiter_id));
+      await db.from("chip_anlernen").update({ erledigt: true }).eq("id", anlern.id);
+      const ma = pruefe(await db.from("mitarbeiter").select("name").eq("id", anlern.mitarbeiter_id).single());
+      await log(null, "chip_zugewiesen", { mitarbeiter_id: anlern.mitarbeiter_id, terminal: t.id, chip: maskeUid(uid) });
+      return { ergebnis: "angelernt", name: ma.name };
+    }
+    if (!m.aktiv) return { ergebnis: "inaktiv", name: m.name };
+    const r = await stempeln(m.id, { quelle: "terminal", terminal_id: t.id });
+    return { ergebnis: r.doppelt ? "doppelt" : "gestempelt", name: m.name, typ: r.typ, zeit: r.zeit };
+  }
+  return undefined;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return antwort({ fehler: "Nur POST" }, 405);
+  try {
+    const b = (await req.json().catch(() => ({}))) as Body;
+    const a = String(b.aktion ?? "");
+    let r = await oeffentlich(a, b);
+    if (r !== undefined) return antwort(r);
+    r = await alsTerminal(a, b);
+    if (r !== undefined) return antwort(r);
+    const ich = await nutzerAusToken(b.token);
+    r = await alsMitarbeiter(a, b, ich);
+    if (r !== undefined) return antwort(r);
+    if (ich.rolle !== "admin") throw new Fehler("Keine Berechtigung", 403);
+    r = await alsAdmin(a, b, ich);
+    if (r !== undefined) return antwort(r);
+    throw new Fehler("Unbekannte Aktion");
+  } catch (e) {
+    const status = e instanceof Fehler ? e.status : 500;
+    const msg = e instanceof Error ? e.message : "Fehler";
+    if (status >= 500) console.error(e);
+    return antwort({ fehler: msg }, status);
+  }
+});
