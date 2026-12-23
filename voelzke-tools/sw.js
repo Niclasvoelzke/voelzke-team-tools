@@ -1,7 +1,7 @@
 // Service Worker – Völzke Tools (IBN-Protokolle + Checklisten in einer App)
 // Cached die App beim ersten Laden, damit sie danach komplett offline funktioniert.
 
-const CACHE_NAME = 'voelzke-tools-v16'; // bei jedem Deploy erhöhen, sonst bleiben alte Geräte auf altem Stand
+const CACHE_NAME = 'voelzke-tools-v17'; // bei jedem Deploy erhöhen, sonst bleiben alte Geräte auf altem Stand
 const ASSETS = [
   './',
   './index_5.html',
@@ -14,7 +14,8 @@ const ASSETS = [
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    // cache:'reload' umgeht den Browser-Cache (GitHub Pages liefert max-age=600), sonst landet beim Update u. U. die alte Version im neuen Cache
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
   );
   self.skipWaiting();
 });
@@ -32,7 +33,11 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
     caches.match(event.request).then(cached => {
-      const fetchPromise = fetch(event.request)
+      // Im Hintergrund immer frisch vom Server holen (nicht aus dem Browser-Cache), damit das nächste Öffnen aktuell ist
+      const frisch = event.request.mode === 'navigate'
+        ? new Request(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+        : new Request(event.request, { cache: 'no-cache' });
+      const fetchPromise = fetch(frisch)
         .then(networkResponse => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
