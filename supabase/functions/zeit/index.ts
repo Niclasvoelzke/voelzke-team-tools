@@ -15,8 +15,10 @@ const CORS = {
 };
 
 const SITZUNG_TAGE = 180;
-const MAX_FEHLVERSUCHE = 5;
-const SPERRE_MIN = 15;
+const GERAET_MAX = 5;          // falsche PINs pro Gerät ...
+const GERAET_SPERRE_MIN = 15;  // ... dann 15 Min. Pause
+const IP_MAX = 20;             // falsche PINs pro Internet-Anschluss ...
+const IP_SPERRE_MIN = 60;      // ... dann 1 Std. Pause
 const DOPPEL_SEK = 60;          // zweiter Scan innerhalb dieser Zeit wird ignoriert
 const OFFEN_MAX_STUNDEN = 16;   // länger offenes "Kommen" gilt als vergessenes Gehen
 const ANLERN_MIN = 3;
@@ -54,7 +56,10 @@ function zufall(bytes = 32) {
   return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function pruefePin(pin: unknown) {
-  if (typeof pin !== "string" || !/^\d{4}$/.test(pin)) throw new Fehler("PIN muss aus 4 Ziffern bestehen");
+  if (typeof pin !== "string" || !/^\d{6}$/.test(pin)) throw new Fehler("Die PIN muss aus 6 Ziffern bestehen");
+  if (/^(\d)\1{5}$/.test(pin) || "0123456789".includes(pin) || "9876543210".includes(pin)) {
+    throw new Fehler("Diese PIN ist zu einfach – bitte keine Reihen oder gleichen Ziffern");
+  }
   return pin;
 }
 function normUid(uid: unknown) {
@@ -88,7 +93,7 @@ async function neueSitzung(mitarbeiterId: string) {
 
 type MA = {
   id: string; name: string; rolle: string; aktiv: boolean; soll_wochenstunden: number;
-  chip_uid: string | null; hero_user_id: string | null;
+  chip_uid: string | null; hero_user_id: string | null; pin_muss_neu: boolean; email: string | null;
 };
 
 async function nutzerAusToken(token: unknown): Promise<MA> {
@@ -96,7 +101,7 @@ async function nutzerAusToken(token: unknown): Promise<MA> {
   const th = await sha256(token);
   const s = pruefe(await db.from("sitzungen").select("mitarbeiter_id, ablauf, zuletzt_am").eq("token_hash", th).maybeSingle());
   if (!s || new Date(s.ablauf) < new Date()) throw new Fehler("Bitte neu anmelden", 401);
-  const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, soll_wochenstunden, chip_uid, hero_user_id").eq("id", s.mitarbeiter_id).maybeSingle());
+  const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, soll_wochenstunden, chip_uid, hero_user_id, pin_muss_neu, email").eq("id", s.mitarbeiter_id).maybeSingle());
   if (!m || !m.aktiv) throw new Fehler("Zugang deaktiviert", 401);
   if (Date.now() - new Date(s.zuletzt_am).getTime() > 864e5) {
     await db.from("sitzungen").update({
@@ -301,46 +306,51 @@ async function verteilungSpeichern(ich: MA, b: Body) {
   return { ok: true };
 }
 
-async function oeffentlich(a: string, b: Body) {
+async function oeffentlich(a: string, b: Body, ip: string) {
   if (a === "namen") {
     const liste = pruefe(await db.from("mitarbeiter").select("id, name").eq("aktiv", true).not("pin_hash", "is", null).order("name"));
     const { count } = await db.from("mitarbeiter").select("id", { count: "exact", head: true }).eq("rolle", "admin");
     return { eingerichtet: (count ?? 0) > 0, mitarbeiter: liste };
   }
-  if (a === "setup") {
-    const { count } = await db.from("mitarbeiter").select("id", { count: "exact", head: true }).eq("rolle", "admin");
-    if ((count ?? 0) > 0) throw new Fehler("Ist bereits eingerichtet", 403);
-    const soll = pruefe(await db.from("einstellungen").select("wert").eq("schluessel", "setup_code_hash").maybeSingle());
-    if (!soll || (await sha256("setup:" + String(b.code ?? ""))) !== soll.wert) throw new Fehler("Einrichtungscode falsch", 403);
-    const name = String(b.name ?? "").trim();
-    if (name.length < 2) throw new Fehler("Bitte Namen eingeben");
-    const pin = pruefePin(b.pin);
-    const salt = zufall(16);
-    const m = pruefe(await db.from("mitarbeiter").insert({ name, rolle: "admin", pin_salt: salt, pin_hash: await pinHash(pin, salt) })
-      .select("id, name, rolle").single());
-    await db.from("einstellungen").delete().eq("schluessel", "setup_code_hash");
-    await log(m.id, "setup", { name });
-    return { token: await neueSitzung(m.id), name: m.name, rolle: m.rolle };
-  }
   if (a === "login") {
-    const pin = pruefePin(b.pin);
-    const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, pin_hash, pin_salt, fehlversuche, gesperrt_bis")
-      .eq("id", String(b.mitarbeiter_id ?? "")).maybeSingle());
-    if (!m || !m.aktiv || !m.pin_hash) throw new Fehler("Anmeldung nicht möglich", 403);
-    if (m.gesperrt_bis && new Date(m.gesperrt_bis) > new Date()) {
-      const min = Math.ceil((new Date(m.gesperrt_bis).getTime() - Date.now()) / 60000);
-      throw new Fehler(`Zu viele Fehlversuche – bitte in ${min} Min. erneut versuchen`, 429);
+    // Sperre pro Gerät (nicht pro Name!), damit niemand einen Kollegen aussperren kann.
+    // Zusätzlich eine großzügigere Sperre pro Internet-Anschluss gegen massenhaftes Durchprobieren.
+    const geraet = String(b.geraet ?? "").slice(0, 80);
+    const schluessel = [
+      ...(geraet.length >= 8 ? [{ k: "g:" + await sha256(geraet), max: GERAET_MAX, min: GERAET_SPERRE_MIN }] : []),
+      ...(ip ? [{ k: "ip:" + await sha256(ip), max: IP_MAX, min: IP_SPERRE_MIN }] : []),
+    ];
+    type Sperre = { schluessel: string; fehlversuche: number; gesperrt_bis: string | null; zuletzt: string };
+    const sperren: Sperre[] = schluessel.length
+      ? pruefe(await db.from("login_sperren").select("schluessel, fehlversuche, gesperrt_bis, zuletzt").in("schluessel", schluessel.map((x) => x.k))) as Sperre[]
+      : [];
+    for (const sp of sperren) {
+      if (sp.gesperrt_bis && new Date(sp.gesperrt_bis) > new Date()) {
+        const min = Math.ceil((new Date(sp.gesperrt_bis).getTime() - Date.now()) / 60000);
+        throw new Fehler(`Zu viele falsche Versuche auf diesem Gerät – bitte in ${min} Min. erneut versuchen oder im Büro melden`, 429);
+      }
     }
-    if ((await pinHash(pin, m.pin_salt)) !== m.pin_hash) {
-      const n = (m.fehlversuche ?? 0) + 1;
-      const upd = n >= MAX_FEHLVERSUCHE
-        ? { fehlversuche: 0, gesperrt_bis: new Date(Date.now() + SPERRE_MIN * 60000).toISOString() }
-        : { fehlversuche: n };
-      await db.from("mitarbeiter").update(upd).eq("id", m.id);
+    const pin = String(b.pin ?? "");
+    if (!/^(\d{4}|\d{6})$/.test(pin)) throw new Fehler("PIN falsch", 403);
+    const m = pruefe(await db.from("mitarbeiter").select("id, name, rolle, aktiv, pin_hash, pin_salt, pin_muss_neu")
+      .eq("id", String(b.mitarbeiter_id ?? "")).maybeSingle());
+    const ok = !!m && m.aktiv && !!m.pin_hash && (await pinHash(pin, m.pin_salt)) === m.pin_hash;
+    if (!ok) {
+      for (const x of schluessel) {
+        const alt = sperren.find((sp) => sp.schluessel === x.k);
+        // Zähler verfällt nach einer Stunde ohne Fehlversuch
+        const frisch = !alt || Date.now() - new Date(alt.zuletzt).getTime() > 36e5;
+        const n = (frisch ? 0 : alt.fehlversuche) + 1;
+        await db.from("login_sperren").upsert({
+          schluessel: x.k, zuletzt: new Date().toISOString(),
+          fehlversuche: n >= x.max ? 0 : n,
+          gesperrt_bis: n >= x.max ? new Date(Date.now() + x.min * 60000).toISOString() : null,
+        });
+      }
       throw new Fehler("PIN falsch", 403);
     }
-    await db.from("mitarbeiter").update({ fehlversuche: 0, gesperrt_bis: null }).eq("id", m.id);
-    return { token: await neueSitzung(m.id), name: m.name, rolle: m.rolle };
+    if (schluessel.length) await db.from("login_sperren").delete().in("schluessel", schluessel.map((x) => x.k));
+    return { token: await neueSitzung(m.id), id: m.id, name: m.name, rolle: m.rolle, pin_neu: !!m.pin_muss_neu };
   }
   return undefined;
 }
@@ -351,7 +361,18 @@ async function alsMitarbeiter(a: string, b: Body, ich: MA) {
     return {
       id: ich.id, name: ich.name, rolle: ich.rolle, soll_wochenstunden: ich.soll_wochenstunden,
       chip: !!ich.chip_uid, offen: istOffen(letzter) ? letzter!.zeit : null,
+      pin_neu: !!ich.pin_muss_neu, email: ich.email,
     };
+  }
+  if (a === "pin_aendern") {
+    const pin = pruefePin(b.neue_pin);
+    const salt = zufall(16);
+    pruefe(await db.from("mitarbeiter").update({ pin_salt: salt, pin_hash: await pinHash(pin, salt), pin_muss_neu: false }).eq("id", ich.id));
+    // andere Geräte abmelden, dieses bleibt angemeldet
+    const th = await sha256(String(b.token));
+    await db.from("sitzungen").delete().eq("mitarbeiter_id", ich.id).neq("token_hash", th);
+    await log(ich.id, "pin_geaendert", {});
+    return { ok: true };
   }
   if (a === "stempeln") {
     const lat = typeof b.lat === "number" ? b.lat : null;
@@ -421,15 +442,16 @@ async function alsMitarbeiter(a: string, b: Body, ich: MA) {
 async function alsAdmin(a: string, b: Body, ich: MA) {
   if (a === "ma_liste") {
     const liste = pruefe(await db.from("mitarbeiter")
-      .select("id, name, rolle, aktiv, chip_uid, soll_wochenstunden, gesperrt_bis, pin_hash, hero_user_id").order("name"));
+      .select("id, name, rolle, aktiv, chip_uid, soll_wochenstunden, gesperrt_bis, pin_hash, hero_user_id, email, pin_muss_neu").order("name"));
     const anlern = pruefe(await db.from("chip_anlernen").select("id, mitarbeiter_id, gueltig_bis")
       .eq("erledigt", false).gt("gueltig_bis", new Date().toISOString()));
     return {
       mitarbeiter: liste.map((m: Record<string, unknown>) => ({
         id: m.id, name: m.name, rolle: m.rolle, aktiv: m.aktiv, soll_wochenstunden: m.soll_wochenstunden,
         chip: maskeUid(m.chip_uid as string | null), pin: !!m.pin_hash, gesperrt_bis: m.gesperrt_bis,
-        hero_user_id: m.hero_user_id,
+        hero_user_id: m.hero_user_id, email: m.email, pin_neu: !!m.pin_muss_neu,
       })),
+      gesperrte_geraete: (pruefe(await db.from("login_sperren").select("schluessel").gt("gesperrt_bis", new Date().toISOString())) as unknown[]).length,
       hero_verbunden: heroAktiv(),
       anlernen: anlern,
     };
@@ -441,11 +463,17 @@ async function alsAdmin(a: string, b: Body, ich: MA) {
     const soll = Number(b.soll_wochenstunden ?? 40);
     if (!(soll >= 0 && soll <= 60)) throw new Fehler("Sollstunden ungültig");
     const daten: Record<string, unknown> = { name, rolle, soll_wochenstunden: soll, aktiv: b.aktiv !== false };
+    if (b.email !== undefined) {
+      const email = String(b.email ?? "").trim().toLowerCase().slice(0, 120);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Fehler("E-Mail-Adresse ungültig");
+      daten.email = email || null;
+    }
     if (b.hero_user_id !== undefined) daten.hero_user_id = b.hero_user_id ? String(b.hero_user_id).slice(0, 20) : null;
     if (b.pin) {
       const salt = zufall(16);
       daten.pin_salt = salt;
       daten.pin_hash = await pinHash(pruefePin(b.pin), salt);
+      daten.pin_muss_neu = true; // vom Büro vergebene PIN ist nur vorläufig
       daten.fehlversuche = 0;
       daten.gesperrt_bis = null;
     }
@@ -462,6 +490,11 @@ async function alsAdmin(a: string, b: Body, ich: MA) {
     if (r.error) throw new Fehler(r.error.code === "23505" ? "Name ist schon vergeben" : r.error.message);
     await log(ich.id, "ma_angelegt", { id: r.data.id, name, rolle });
     return { ok: true, id: r.data.id };
+  }
+  if (a === "sperren_aufheben") {
+    await db.from("login_sperren").delete().neq("schluessel", "");
+    await log(ich.id, "sperren_aufgehoben", {});
+    return { ok: true };
   }
   if (a === "chip_anlernen") {
     const mid = String(b.mitarbeiter_id ?? "");
@@ -618,11 +651,15 @@ Deno.serve(async (req) => {
   try {
     const b = (await req.json().catch(() => ({}))) as Body;
     const a = String(b.aktion ?? "");
-    let r: unknown = await oeffentlich(a, b);
+    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
+    let r: unknown = await oeffentlich(a, b, ip);
     if (r !== undefined) return antwort(r);
     r = await alsTerminal(a, b);
     if (r !== undefined) return antwort(r);
     const ich = await nutzerAusToken(b.token);
+    if (ich.pin_muss_neu && !["ich", "pin_aendern", "abmelden"].includes(a)) {
+      return antwort({ fehler: "Bitte zuerst eine neue 6-stellige PIN festlegen", code: "PIN_NEU" }, 403);
+    }
     r = await alsMitarbeiter(a, b, ich);
     if (r !== undefined) return antwort(r);
     if (ich.rolle !== "admin") throw new Fehler("Keine Berechtigung", 403);

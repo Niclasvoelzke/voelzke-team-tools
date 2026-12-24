@@ -1069,6 +1069,8 @@ input[type=time]:focus{outline:none;border-color:var(--blue-mid);}
 .pin-btn:active{background:#e3edf7;}
 .pin-btn-empty{visibility:hidden;border:none;background:none;}
 .pin-btn-del{font-size:18px;color:var(--bad);}
+.pin-btn-ok{font-size:16px;font-weight:800;color:#fff;background:var(--blue-dark,#0d2f52);border-color:var(--blue-dark,#0d2f52);}
+.zt-chip.zt-chip-gelb{background:#fff5d6;color:#8a6200;}
 .user-badge{display:none;align-items:center;gap:6px;font-size:11.5px;color:#fff;opacity:.92;margin-right:2px;}
 .user-badge button{
   background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:99px;
@@ -7347,6 +7349,7 @@ async function api(aktion, daten){
   return json;
 }
 function sitzungAbgelaufen(e){
+  if(typeof authFehler === 'function' && authFehler(e)) return true;
   if(e && e.status === 401){
     token = null; ich = null; lsDel(TOKEN_KEY);
     showToast(e.message || 'Bitte neu anmelden');
@@ -7456,6 +7459,7 @@ async function open(){
   el('mainContent').innerHTML = '<p class="subtitle" style="text-align:center;margin-top:30px;">Lade …</p>';
   try{
     ich = await api('ich');
+    if(ich.pin_neu && typeof zeigePinAendern === 'function'){ zeigePinAendern(); return; }
     ansicht = 'mein';
     render();
   }catch(e){
@@ -7467,99 +7471,14 @@ async function open(){
   }
 }
 
-async function renderLogin(){
-  setWide(false);
-  el('mainContent').innerHTML = '<p class="subtitle" style="text-align:center;margin-top:30px;">Lade …</p>';
-  let info;
-  try{ info = await api('namen', { token: undefined }); }
-  catch(e){
-    el('mainContent').innerHTML = `<div class="section"><div class="section-body">
-      <p class="zt-fehlerbox">${escapeHtml(e.message)}</p>
-      <button type="button" class="abn-btn primary" id="ztRetry">Erneut versuchen</button></div></div>`;
-    el('ztRetry').onclick = renderLogin;
-    return;
-  }
-  if(!info.eingerichtet){ renderSetup(); return; }
-  const appName = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : '';
-  const vorauswahl = (info.mitarbeiter.find(m => m.name.toLowerCase() === appName.toLowerCase()) || {}).id || '';
-  pinEingabe = '';
-  el('mainContent').innerHTML = `
-    <div class="login-screen">
-      <p class="home-intro">Zeiterfassung – bitte anmelden</p>
-      <div class="field" style="text-align:left;">
-        <label>Name</label>
-        <select id="ztName">
-          <option value="">– bitte wählen –</option>
-          ${info.mitarbeiter.map(m => `<option value="${m.id}" ${m.id===vorauswahl?'selected':''}>${escapeHtml(m.name)}</option>`).join('')}
-        </select>
-      </div>
-      <p class="hint" style="margin:0 0 8px;">Zeiterfassungs-PIN (bekommst du vom Büro)</p>
-      <div class="pin-dots" id="ztDots"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
-      <p class="login-error" id="ztFehler">&nbsp;</p>
-      <div class="pin-keypad" id="ztKeypad">
-        ${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="pin-btn" data-num="${n}">${n}</button>`).join('')}
-        <button type="button" class="pin-btn pin-btn-empty" disabled></button>
-        <button type="button" class="pin-btn" data-num="0">0</button>
-        <button type="button" class="pin-btn pin-btn-del" id="ztDel">⌫</button>
-      </div>
-      ${info.mitarbeiter.length ? '' : '<p class="subtitle" style="margin-top:14px;">Noch keine Mitarbeiter angelegt.</p>'}
-    </div>`;
-  const dots = () => document.querySelectorAll('#ztDots .pin-dot').forEach((d,i)=> d.classList.toggle('filled', i < pinEingabe.length));
-  el('ztKeypad').querySelectorAll('[data-num]').forEach(btn=>{
-    btn.addEventListener('click', async ()=>{
-      if(beschaeftigt || pinEingabe.length >= 4) return;
-      pinEingabe += btn.dataset.num; dots();
-      if(pinEingabe.length < 4) return;
-      const mid = el('ztName').value;
-      if(!mid){ el('ztFehler').textContent = 'Bitte zuerst deinen Namen wählen'; pinEingabe=''; dots(); return; }
-      beschaeftigt = true;
-      try{
-        const r = await api('login', { mitarbeiter_id: mid, pin: pinEingabe, token: undefined });
-        token = r.token; lsSet(TOKEN_KEY, token);
-        beschaeftigt = false;
-        open();
-      }catch(e){
-        beschaeftigt = false;
-        el('ztFehler').textContent = e.message;
-        pinEingabe = ''; dots();
-      }
-    });
-  });
-  el('ztDel').addEventListener('click', ()=>{ pinEingabe = pinEingabe.slice(0,-1); dots(); el('ztFehler').innerHTML='&nbsp;'; });
-}
-
-function renderSetup(){
-  const appName = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : '';
-  el('mainContent').innerHTML = `
-    <div class="section">
-      <div class="section-header"><h3>Zeiterfassung einrichten</h3></div>
-      <div class="section-body">
-        <p class="subtitle" style="margin:0 0 12px;">Einmalig: Ersten Admin anlegen. Den 6-stelligen Einrichtungscode hast du von Claude bekommen.</p>
-        <div class="field"><label>Einrichtungscode</label><input id="ztSetupCode" inputmode="numeric" maxlength="6" autocomplete="off"></div>
-        <div class="field"><label>Dein Name</label><input id="ztSetupName" value="${escapeHtml(appName)}"></div>
-        <div class="field"><label>Deine PIN (4 Ziffern)</label><input id="ztSetupPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-        <div class="field"><label>PIN wiederholen</label><input id="ztSetupPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
-        <p class="login-error" id="ztSetupFehler">&nbsp;</p>
-        <button type="button" class="abn-btn primary" id="ztSetupOk">Einrichten</button>
-      </div>
-    </div>`;
-  el('ztSetupOk').onclick = async ()=>{
-    const pin = el('ztSetupPin').value.trim();
-    if(pin !== el('ztSetupPin2').value.trim()){ el('ztSetupFehler').textContent = 'PINs stimmen nicht überein'; return; }
-    try{
-      const r = await api('setup', { code: el('ztSetupCode').value.trim(), name: el('ztSetupName').value.trim(), pin, token: undefined });
-      token = r.token; lsSet(TOKEN_KEY, token);
-      showToast('Eingerichtet – du bist Admin');
-      open();
-    }catch(e){ el('ztSetupFehler').textContent = e.message; }
-  };
+function renderLogin(){
+  // Anmeldung läuft über den gemeinsamen App-Login
+  if(typeof logout === 'function'){ logout(); return; }
 }
 
 function abmelden(){
-  const t = token;
-  token = null; ich = null; lsDel(TOKEN_KEY);
-  if(t) api('abmelden', { token: t }).catch(()=>{});
-  renderLogin();
+  token = null; ich = null;
+  if(typeof logout === 'function') logout(); else { lsDel(TOKEN_KEY); renderLogin(); }
 }
 
 /* ============================================================
@@ -8139,7 +8058,7 @@ async function adminMitarbeiter(bearbeitenId){
     const anlern = r.anlernen && r.anlernen[0];
     const zeilen = r.mitarbeiter.map(m => `
       <tr class="${m.aktiv?'':'inaktiv'}">
-        <td><strong>${escapeHtml(m.name)}</strong>${m.rolle==='admin'?' <span class="zt-chip">Admin</span>':''}${m.aktiv?'':' <span class="zt-chip">inaktiv</span>'}</td>
+        <td><strong>${escapeHtml(m.name)}</strong>${m.rolle==='admin'?' <span class="zt-chip">Admin</span>':''}${m.aktiv?'':' <span class="zt-chip">inaktiv</span>'}${m.pin_neu?' <span class="zt-chip zt-chip-gelb" title="Muss beim nächsten Login eine eigene 6-stellige PIN festlegen">PIN vorläufig</span>':''}${m.email?`<div class="subtitle" style="margin:2px 0 0;">${escapeHtml(m.email)}</div>`:''}</td>
         <td>${m.soll_wochenstunden} h</td>
         <td>${anlern && anlern.mitarbeiter_id === m.id
               ? `<span class="zt-anlern">Jetzt Chip ans Terminal halten …</span> <button type="button" class="zt-link" data-abbruch="1">Abbrechen</button>`
@@ -8147,7 +8066,7 @@ async function adminMitarbeiter(bearbeitenId){
                         : `<button type="button" class="zt-link" data-chip="${m.id}">Chip zuweisen</button>`)}</td>
         <td><button type="button" class="zt-link" data-edit="${m.id}">Bearbeiten</button></td>
       </tr>`).join('');
-    const edit = bearbeitenId === 'neu' ? { id:'', name:'', rolle:'monteur', soll_wochenstunden:40, aktiv:true }
+    const edit = bearbeitenId === 'neu' ? { id:'', name:'', rolle:'monteur', soll_wochenstunden:40, aktiv:true, email:'' }
       : r.mitarbeiter.find(m => m.id === bearbeitenId);
     box.innerHTML = `
       <div class="section">
@@ -8157,7 +8076,9 @@ async function adminMitarbeiter(bearbeitenId){
             <thead><tr><th>Name</th><th>Soll/Woche</th><th>Chip</th><th></th></tr></thead>
             <tbody>${zeilen || '<tr><td colspan="4" class="subtitle">Noch keine Mitarbeiter.</td></tr>'}</tbody>
           </table>
-          <p class="subtitle" style="margin:10px 0 6px;">Chip zuweisen: auf „Chip zuweisen“ klicken und innerhalb von 3 Minuten den neuen Chip ans Terminal halten.</p>
+          <p class="subtitle" style="margin:10px 0 6px;">Chip zuweisen: auf „Chip zuweisen“ klicken und innerhalb von 3 Minuten den neuen Chip ans Terminal halten.
+            PIN vergessen: „Bearbeiten“ → vorläufige PIN vergeben; der Mitarbeiter legt beim Login eine eigene fest.</p>
+          ${r.gesperrte_geraete ? `<div class="zt-fehlerbox" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">${r.gesperrte_geraete} Gerät(e) wegen falscher PINs kurz gesperrt <button type="button" class="abn-btn light zt-klein" id="ztEntsperren">Sperren aufheben</button></div>` : ''}
         </div>
       </div>
       ${edit ? `
@@ -8171,7 +8092,8 @@ async function adminMitarbeiter(bearbeitenId){
               <option value="admin" ${edit.rolle==='admin'?'selected':''}>Admin (Büro – darf alles)</option></select></div>
             <div class="field"><label>Sollstunden pro Woche</label><input id="ztESoll" type="number" min="0" max="60" step="0.5" value="${edit.soll_wochenstunden}"></div>
             ${r.hero_verbunden ? `<div class="field"><label>Hero-Mitarbeiter <span class="hint">— für die Termin-Vorschläge</span></label><select id="ztEHero"><option value="">automatisch (nach Vorname)</option>${edit.hero_user_id ? `<option value="${escapeHtml(edit.hero_user_id)}" selected>Hero-ID ${escapeHtml(edit.hero_user_id)}</option>` : ''}</select></div>` : ''}
-            <div class="field"><label>${edit.id ? 'Neue PIN <span class="hint">— leer lassen = unverändert</span>' : 'PIN (4 Ziffern)'}</label><input id="ztEPin" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+            <div class="field"><label>${edit.id ? 'PIN zurücksetzen <span class="hint">— vorläufige PIN, 6 Ziffern; leer = unverändert</span>' : 'Vorläufige PIN (6 Ziffern)'}</label><input id="ztEPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="z. B. 482915"></div>
+            <div class="field"><label>E-Mail <span class="hint">— für Erinnerungen, freiwillig</span></label><input id="ztEMail" type="email" autocomplete="off" value="${escapeHtml(edit.email || '')}"></div>
             ${edit.id ? `<label class="consent-check"><input type="checkbox" id="ztEAktiv" ${edit.aktiv?'checked':''}><span><span class="cc-title">Aktiv</span><span class="cc-text">Deaktivierte Mitarbeiter können sich nicht mehr anmelden und nicht stempeln. Ihre Zeiten bleiben erhalten.</span></span></label>` : ''}
           </div>
           <p class="login-error" id="ztEFehler">&nbsp;</p>
@@ -8180,6 +8102,10 @@ async function adminMitarbeiter(bearbeitenId){
         </div>
       </div>` : ''}`;
     el('ztNeu').onclick = ()=> adminMitarbeiter('neu');
+    if(el('ztEntsperren')) el('ztEntsperren').onclick = async ()=>{
+      try{ await api('sperren_aufheben'); showToast('Sperren aufgehoben'); adminMitarbeiter(); }
+      catch(e){ if(!sitzungAbgelaufen(e)) showToast(e.message); }
+    };
     box.querySelectorAll('[data-edit]').forEach(b => b.onclick = ()=> adminMitarbeiter(b.dataset.edit));
     box.querySelectorAll('[data-chip]').forEach(b => b.onclick = async ()=>{
       try{ await api('chip_anlernen', { mitarbeiter_id: b.dataset.chip }); adminMitarbeiter(); }
@@ -8204,6 +8130,7 @@ async function adminMitarbeiter(bearbeitenId){
           pin: el('ztEPin').value.trim() || undefined,
           aktiv: el('ztEAktiv') ? el('ztEAktiv').checked : true,
           hero_user_id: el('ztEHero') ? el('ztEHero').value : undefined,
+          email: el('ztEMail') ? el('ztEMail').value.trim() : undefined,
         };
         try{ await api('ma_speichern', daten); showToast('Gespeichert'); adminMitarbeiter(); }
         catch(e){ if(!sitzungAbgelaufen(e)) el('ztEFehler').textContent = e.message; }
@@ -8489,57 +8416,49 @@ let currentBack = null;
 
 function el(id){ return document.getElementById(id); }
 
-/* ---- Mitarbeiter-Login per PIN ----
-   Mitarbeiterliste (Name + PIN) liegt in einem Google Sheet, gepflegt von Niclas/Rüdiger.
-   Beim Start wird die Liste geladen und lokal zwischengespeichert, damit der Login auch
-   offline funktioniert. Der eingeloggte Name wird in currentUser gehalten und kann bei
-   Aktionen (z.B. Lagerbestellungen) mitgeschickt werden. */
-const MITARBEITER_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwzbnI6ywDiteASgmv-WGOUC-FZTumwzZSeyJcRmXP5xw6inT5h6cKqGvtKt1Y8mHSZ/exec';
-const LOGIN_STORAGE_KEY = 'voelzkeToolsLogin';
-const MITARBEITER_CACHE_KEY = 'voelzkeToolsMitarbeiterCache';
+/* ---- Mitarbeiter-Login ----
+   Name wählen + PIN. Die PIN wird nur auf dem Server geprüft (Supabase, Funktion "zeit"),
+   im Browser liegt keine PIN-Liste mehr. Nach dem Login bleibt man mit einem Sitzungs-Schlüssel
+   angemeldet (auch offline). Zu viele falsche PINs sperren nur das eigene Gerät für 15 Minuten.
+   Wer eine vorläufige (alte 4-stellige oder vom Büro vergebene) PIN hat, legt beim Login
+   eine eigene 6-stellige PIN fest. */
+const AUTH_API = 'https://qfygrwzfgypgjviubdmd.supabase.co/functions/v1/zeit';
+const AUTH_TOKEN_KEY = 'voelzkeZeitToken';     // gemeinsam mit der Zeiterfassung
+const AUTH_USER_KEY = 'voelzkeToolsUser';      // { id, name, rolle } für den Offline-Start
+const AUTH_GERAET_KEY = 'voelzkeGeraet';
 
-let currentUser = null;       // { name, pin }
-let mitarbeiterListe = null;  // [{ name, pin }, ...]
+let currentUser = null;       // { id, name, rolle }
 let pinEingabe = '';
+let loginNamen = null;        // [{ id, name }]
+let loginBusy = false;
 
-async function ladeMitarbeiterListe(){
-  if(!MITARBEITER_WEBHOOK_URL || MITARBEITER_WEBHOOK_URL.indexOf('PASTE_YOUR') === 0){
-    mitarbeiterListe = [];
-    return mitarbeiterListe;
-  }
+// Alte Login-Daten mit Klartext-PINs vom Gerät entfernen
+try{ localStorage.removeItem('voelzkeToolsLogin'); localStorage.removeItem('voelzkeToolsMitarbeiterCache'); }catch(e){}
+
+function authEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function authLs(k, v){
   try{
-    const res = await fetch(MITARBEITER_WEBHOOK_URL);
-    const rows = await res.json();
-    if(Array.isArray(rows) && rows.length){
-      mitarbeiterListe = rows
-        .map(r => ({ name: String(r.name || '').trim(), pin: String(r.pin || '').trim() }))
-        .filter(r => r.name && r.pin);
-      localStorage.setItem(MITARBEITER_CACHE_KEY, JSON.stringify(mitarbeiterListe));
-      return mitarbeiterListe;
-    }
-  } catch(err){
-    // offline oder Sheet nicht erreichbar — auf letzten bekannten Stand zurückfallen
-  }
-  try{
-    const cached = localStorage.getItem(MITARBEITER_CACHE_KEY);
-    if(cached){ mitarbeiterListe = JSON.parse(cached); return mitarbeiterListe; }
-  } catch(err){}
-  mitarbeiterListe = [];
-  return mitarbeiterListe;
+    if(v === undefined) return localStorage.getItem(k);
+    if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+  }catch(e){ return null; }
 }
-
-function pruefeGespeichertenLogin(){
-  try{
-    const raw = localStorage.getItem(LOGIN_STORAGE_KEY);
-    if(!raw) return false;
-    const saved = JSON.parse(raw);
-    const nochGueltig = (mitarbeiterListe || []).some(m => m.name === saved.name && m.pin === saved.pin);
-    if(nochGueltig){ currentUser = saved; return true; }
-    localStorage.removeItem(LOGIN_STORAGE_KEY);
-    return false;
-  } catch(err){
-    return false;
+function geraetId(){
+  let g = authLs(AUTH_GERAET_KEY);
+  if(!g){
+    const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a);
+    g = Array.from(a, b => b.toString(16).padStart(2,'0')).join('');
+    authLs(AUTH_GERAET_KEY, g);
   }
+  return g;
+}
+async function authApi(aktion, daten){
+  let res;
+  try{
+    res = await fetch(AUTH_API, { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(Object.assign({ aktion }, daten || {})) });
+  }catch(e){ throw Object.assign(new Error('Keine Verbindung – bitte Netz prüfen'), { status:0 }); }
+  let json = {}; try{ json = await res.json(); }catch(e){}
+  if(!res.ok) throw Object.assign(new Error(json.fehler || ('Fehler ' + res.status)), { status: res.status, code: json.code });
+  return json;
 }
 
 function updateUserBadge(){
@@ -8553,56 +8472,77 @@ function updateUserBadge(){
   }
 }
 
-function logout(){
-  localStorage.removeItem(LOGIN_STORAGE_KEY);
-  currentUser = null;
-  updateUserBadge();
-  zeigeLoginScreen();
+function anmeldungSpeichern(token, user){
+  authLs(AUTH_TOKEN_KEY, token);
+  authLs(AUTH_USER_KEY, JSON.stringify({ id:user.id, name:user.name, rolle:user.rolle }));
+  currentUser = { id:user.id, name:user.name, rolle:user.rolle };
 }
 
-function zeigeLoginScreen(fehler){
+function logout(meldung){
+  const t = authLs(AUTH_TOKEN_KEY);
+  if(t) authApi('abmelden', { token:t }).catch(()=>{});
+  authLs(AUTH_TOKEN_KEY, null); authLs(AUTH_USER_KEY, null);
+  currentUser = null;
+  updateUserBadge();
+  zeigeLoginScreen(meldung);
+}
+
+async function zeigeLoginScreen(fehler){
   currentBack = null;
   pinEingabe = '';
   el('headerTitle').innerHTML = 'Völzke Tools<span id="headerSubtitle">Heizung · Lüftung · Sanitär</span>';
   setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:false });
   updateUserBadge();
-
-  const nichtEingerichtet = !MITARBEITER_WEBHOOK_URL || MITARBEITER_WEBHOOK_URL.indexOf('PASTE_YOUR') === 0;
-
+  el('mainContent').innerHTML = '<p class="subtitle" style="text-align:center;margin-top:30px;">Lade …</p>';
+  try{
+    loginNamen = (await authApi('namen')).mitarbeiter;
+  }catch(e){
+    el('mainContent').innerHTML = `<div class="login-screen">
+      <p class="home-intro">Anmeldung braucht einmal Internet.</p>
+      <p class="login-error">${authEsc(e.message)}</p>
+      <button type="button" class="abn-btn primary" id="loginRetry">Erneut versuchen</button></div>`;
+    el('loginRetry').onclick = ()=> zeigeLoginScreen();
+    return;
+  }
+  const letzter = (()=>{ try{ return JSON.parse(authLs('voelzkeToolsLetzterName') || 'null'); }catch(e){ return null; } })();
   el('mainContent').innerHTML = `
     <div class="login-screen">
-      <p class="home-intro">Bitte deine persönliche PIN eingeben.</p>
-      ${nichtEingerichtet ? '<p class="legal-placeholder">Mitarbeiter-Liste ist noch nicht eingerichtet (MITARBEITER_WEBHOOK_URL fehlt).</p>' : ''}
-      <div class="pin-dots" id="pinDots">
-        <span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span>
+      <p class="home-intro">Bitte anmelden</p>
+      <div class="field" style="text-align:left;">
+        <label>Name</label>
+        <select id="loginName">
+          <option value="">– bitte wählen –</option>
+          ${loginNamen.map(m => `<option value="${m.id}" ${letzter === m.id ? 'selected' : ''}>${authEsc(m.name)}</option>`).join('')}
+        </select>
       </div>
-      <p class="login-error" id="loginError">${fehler ? escapeHtml(fehler) : '&nbsp;'}</p>
+      <p class="hint" style="margin:0 0 8px;">Deine PIN</p>
+      <div class="pin-dots" id="pinDots">${'<span class="pin-dot"></span>'.repeat(6)}</div>
+      <p class="login-error" id="loginError">${fehler ? authEsc(fehler) : '&nbsp;'}</p>
       <div class="pin-keypad" id="pinKeypad">
         ${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="pin-btn" data-num="${n}">${n}</button>`).join('')}
-        <button type="button" class="pin-btn pin-btn-empty" disabled></button>
+        <button type="button" class="pin-btn pin-btn-ok" id="pinOk" title="Anmelden">OK</button>
         <button type="button" class="pin-btn" data-num="0">0</button>
         <button type="button" class="pin-btn pin-btn-del" id="pinDel">⌫</button>
       </div>
-    </div>
-  `;
+      <p class="subtitle" style="margin-top:12px;">Noch eine alte 4-stellige PIN? Eingeben und mit OK bestätigen – danach legst du eine neue 6-stellige fest.</p>
+    </div>`;
   el('pinKeypad').querySelectorAll('[data-num]').forEach(btn=>{
     btn.addEventListener('click', ()=> pinZifferEingeben(btn.dataset.num));
   });
   el('pinDel').addEventListener('click', pinLoeschen);
+  el('pinOk').addEventListener('click', ()=> pinPruefen());
   window.scrollTo(0,0);
 }
 
 function pinDotsAktualisieren(){
   document.querySelectorAll('#pinDots .pin-dot').forEach((d,i)=> d.classList.toggle('filled', i < pinEingabe.length));
 }
-
 function pinZifferEingeben(ziffer){
-  if(pinEingabe.length >= 4) return;
+  if(loginBusy || pinEingabe.length >= 6) return;
   pinEingabe += ziffer;
   pinDotsAktualisieren();
-  if(pinEingabe.length === 4) pinPruefen();
+  if(pinEingabe.length === 6) pinPruefen();
 }
-
 function pinLoeschen(){
   pinEingabe = pinEingabe.slice(0, -1);
   pinDotsAktualisieren();
@@ -8610,30 +8550,98 @@ function pinLoeschen(){
   if(errEl) errEl.innerHTML = '&nbsp;';
 }
 
-function pinPruefen(){
-  const treffer = (mitarbeiterListe || []).find(m => m.pin === pinEingabe);
-  if(treffer){
-    currentUser = { name: treffer.name, pin: treffer.pin };
-    localStorage.setItem(LOGIN_STORAGE_KEY, JSON.stringify(currentUser));
+async function pinPruefen(){
+  const errEl = el('loginError');
+  const mid = el('loginName') ? el('loginName').value : '';
+  if(!mid){ errEl.textContent = 'Bitte zuerst deinen Namen wählen'; return; }
+  if(pinEingabe.length !== 4 && pinEingabe.length !== 6){ errEl.textContent = 'Die PIN hat 6 Ziffern (alte PINs: 4)'; return; }
+  if(loginBusy) return;
+  loginBusy = true;
+  try{
+    const r = await authApi('login', { mitarbeiter_id: mid, pin: pinEingabe, geraet: geraetId() });
+    authLs('voelzkeToolsLetzterName', JSON.stringify(mid));
+    anmeldungSpeichern(r.token, r);
+    loginBusy = false;
     updateUserBadge();
-    showHome();
-  } else {
-    const errEl = el('loginError');
-    if(errEl) errEl.textContent = 'PIN nicht erkannt — bitte erneut versuchen.';
-    pinEingabe = '';
-    pinDotsAktualisieren();
-    // Falls die Liste evtl. veraltet ist (z.B. Mitarbeiter kurz vorher angelegt), einmal neu laden
-    ladeMitarbeiterListe();
+    if(r.pin_neu) zeigePinAendern(); else showHome();
+  }catch(e){
+    loginBusy = false;
+    errEl.textContent = e.message;
+    pinEingabe = ''; pinDotsAktualisieren();
   }
 }
 
+/* Neue 6-stellige PIN festlegen (zweimal eingeben) */
+function zeigePinAendern(hinweis){
+  currentBack = null;
+  setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:false });
+  let erste = null;
+  pinEingabe = '';
+  const zeichne = (fehler)=>{
+    el('mainContent').innerHTML = `
+      <div class="login-screen">
+        <p class="home-intro">${erste ? 'Neue PIN wiederholen' : 'Lege deine neue PIN fest'}</p>
+        <p class="subtitle" style="margin:0 0 10px;">${hinweis ? authEsc(hinweis) + '<br>' : ''}6 Ziffern, keine Reihen wie 123456 und nicht sechsmal dieselbe Ziffer. Die PIN kennst nur du – auch das Büro nicht.</p>
+        <div class="pin-dots" id="pinDots">${'<span class="pin-dot"></span>'.repeat(6)}</div>
+        <p class="login-error" id="loginError">${fehler ? authEsc(fehler) : '&nbsp;'}</p>
+        <div class="pin-keypad" id="pinKeypad">
+          ${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" class="pin-btn" data-num="${n}">${n}</button>`).join('')}
+          <button type="button" class="pin-btn pin-btn-empty" disabled></button>
+          <button type="button" class="pin-btn" data-num="0">0</button>
+          <button type="button" class="pin-btn pin-btn-del" id="pinDel">⌫</button>
+        </div>
+        <button type="button" class="zt-link" id="pinAbbruch" style="margin-top:14px;">Abmelden</button>
+      </div>`;
+    el('pinKeypad').querySelectorAll('[data-num]').forEach(btn=> btn.addEventListener('click', async ()=>{
+      if(loginBusy || pinEingabe.length >= 6) return;
+      pinEingabe += btn.dataset.num; pinDotsAktualisieren();
+      if(pinEingabe.length < 6) return;
+      if(!erste){ erste = pinEingabe; pinEingabe = ''; zeichne(); return; }
+      if(erste !== pinEingabe){ erste = null; pinEingabe = ''; zeichne('Die PINs stimmen nicht überein – bitte nochmal'); return; }
+      loginBusy = true;
+      try{
+        await authApi('pin_aendern', { token: authLs(AUTH_TOKEN_KEY), neue_pin: erste });
+        loginBusy = false;
+        if(typeof showToast === 'function') showToast('Neue PIN gespeichert');
+        showHome();
+      }catch(e){
+        loginBusy = false; erste = null; pinEingabe = '';
+        if(e.status === 401){ logout('Bitte neu anmelden'); return; }
+        zeichne(e.message);
+      }
+    }));
+    el('pinDel').addEventListener('click', pinLoeschen);
+    el('pinAbbruch').addEventListener('click', ()=> logout());
+  };
+  zeichne();
+  window.scrollTo(0,0);
+}
+
+/* Wird von der Zeiterfassung aufgerufen, wenn der Server meldet: Sitzung abgelaufen oder neue PIN fällig */
+function authFehler(e){
+  if(e && e.code === 'PIN_NEU'){ zeigePinAendern(); return true; }
+  if(e && e.status === 401){ logout('Bitte neu anmelden'); return true; }
+  return false;
+}
+
 async function startAuth(){
-  await ladeMitarbeiterListe();
-  if(pruefeGespeichertenLogin()){
+  const token = authLs(AUTH_TOKEN_KEY);
+  let gespeichert = null;
+  try{ gespeichert = JSON.parse(authLs(AUTH_USER_KEY) || 'null'); }catch(e){}
+  if(!token || !gespeichert){ zeigeLoginScreen(); return; }
+  // Sofort starten (funktioniert auch offline), Sitzung im Hintergrund prüfen
+  currentUser = gespeichert;
+  updateUserBadge();
+  showHome();
+  try{
+    const ich = await authApi('ich', { token });
+    anmeldungSpeichern(token, ich);
     updateUserBadge();
-    showHome();
-  } else {
-    zeigeLoginScreen();
+    if(ich.pin_neu) zeigePinAendern();
+  }catch(e){
+    if(e.status === 401) logout('Bitte neu anmelden');
+    else if(e.code === 'PIN_NEU') zeigePinAendern();
+    // offline: einfach weiterarbeiten
   }
 }
 
