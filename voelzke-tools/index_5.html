@@ -957,6 +957,14 @@
   font-size:12.5px;font-weight:600;text-align:center;
   pointer-events:none;z-index:40;
 }
+/* ---- Startseite: Kacheln per Gedrückthalten verschieben ---- */
+.card-grid.sortierbar .cl-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;}
+.card-grid.sortierbar .cl-card.zieht{
+  z-index:30;position:relative;transition:none;cursor:grabbing;
+  box-shadow:0 14px 30px rgba(16,42,72,.32);outline:2px solid var(--blue);opacity:.96;
+}
+.home-hinweis{margin:14px 4px 0;text-align:center;font-size:12.5px;color:#6b7c8d;}
+.home-hinweis button{border:none;background:none;padding:8px;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer;}
 /* ---- Lagerhaltung Hugo: Übersicht-Raster ---- */
 .lh-grid{
   display:grid;
@@ -8786,12 +8794,139 @@ function initApps(){
     });
 }
 
+/* ---- Reihenfolge der Startseite ----
+   Jeder Mitarbeiter hat seine eigene Reihenfolge, gespeichert auf dem Gerät.
+   Neue Kacheln aus späteren Updates erscheinen automatisch am Ende. */
+function homeOrderKey(){ return 'voelzkeStartReihenfolge_' + (currentUser ? currentUser.id : 'gast'); }
+function homeOrderGespeichert(){
+  try{
+    const a = JSON.parse(localStorage.getItem(homeOrderKey()) || 'null');
+    return Array.isArray(a) ? a.filter(k => TOOL_CATALOG[k]) : null;
+  }catch(e){ return null; }
+}
+function homeOrder(){
+  const alle = Object.keys(TOOL_CATALOG);
+  const eigene = [...new Set(homeOrderGespeichert() || [])];
+  return eigene.concat(alle.filter(k => !eigene.includes(k)));
+}
+
+/* Gedrückt halten (0,4 s) → Kachel löst sich und folgt dem Finger, loslassen speichert.
+   Verschoben werden im DOM immer die ANDEREN Kacheln: würde die berührte Kachel
+   umgehängt, bricht iOS die Berührung ab. */
+function kachelnSortierbar(wrap, onFertig){
+  const HALTEN = 400, TOLERANZ = 10;
+  let zug = null, warte = null, klickSperre = 0;
+  wrap.classList.add('sortierbar');
+
+  const karten = () => [...wrap.querySelectorAll('.cl-card')];
+  const abbrechen = () => { if(warte){ clearTimeout(warte.timer); warte = null; } };
+
+  function start(){
+    const w = warte; warte = null;
+    if(!w || !wrap.isConnected) return;
+    const k = w.karte;
+    zug = { karte:k, id:w.id, x:w.x, y:w.y, startX:w.x + window.scrollX, startY:w.y + window.scrollY,
+            left:k.offsetLeft, top:k.offsetTop, vorher:karten().map(c=>c.dataset.key).join() };
+    k.classList.add('zieht');
+    try{ wrap.setPointerCapture(w.id); }catch(e){}
+    if(navigator.vibrate) try{ navigator.vibrate(15); }catch(e){}
+    zeichne();
+    requestAnimationFrame(randScroll);
+  }
+
+  function zeichne(){
+    const k = zug.karte;
+    const dx = zug.x + window.scrollX - zug.startX + zug.left - k.offsetLeft;
+    const dy = zug.y + window.scrollY - zug.startY + zug.top - k.offsetTop;
+    k.style.transform = `translate(${dx}px,${dy}px) scale(1.04)`;
+  }
+
+  function einsortieren(){
+    const k = zug.karte;
+    const r = k.getBoundingClientRect(); // Mitte der gezogenen Kachel im Verhältnis zu den Plätzen
+    const basis = wrap.getBoundingClientRect();
+    const versatzX = basis.left - wrap.offsetLeft, versatzY = basis.top - wrap.offsetTop;
+    const mx = r.left + r.width/2, my = r.top + r.height/2;
+    const alle = karten();
+    const ziel = alle.find(c => {
+      if(c === k) return false;
+      const l = c.offsetLeft + versatzX, t = c.offsetTop + versatzY;
+      return mx > l && mx < l + c.offsetWidth && my > t && my < t + c.offsetHeight;
+    });
+    if(!ziel) return;
+    const von = alle.indexOf(k), nach = alle.indexOf(ziel);
+    const alt = new Map(alle.map(c => [c, [c.offsetLeft, c.offsetTop]]));
+    if(nach > von) alle.slice(von + 1, nach + 1).forEach(c => wrap.insertBefore(c, k));
+    else { let anker = k.nextSibling; alle.slice(nach, von).forEach(c => wrap.insertBefore(c, anker)); }
+    alle.forEach(c => {
+      if(c === k) return;
+      const [l, t] = alt.get(c), dx = l - c.offsetLeft, dy = t - c.offsetTop;
+      if(!dx && !dy) return;
+      c.style.transition = 'none';
+      c.style.transform = `translate(${dx}px,${dy}px)`;
+      c.offsetWidth; // Startposition übernehmen, dann an den neuen Platz gleiten
+      c.style.transition = 'transform .18s ease';
+      c.style.transform = '';
+    });
+    zeichne();
+  }
+
+  // Am oberen/unteren Bildschirmrand mitscrollen
+  function randScroll(){
+    if(!zug) return;
+    const v = zug.y < 110 ? -7 : zug.y > window.innerHeight - 70 ? 7 : 0;
+    if(v){
+      const vor = window.scrollY;
+      window.scrollBy(0, v);
+      if(window.scrollY !== vor){ zeichne(); einsortieren(); }
+    }
+    requestAnimationFrame(randScroll);
+  }
+
+  function ende(){
+    abbrechen();
+    if(!zug) return;
+    const z = zug; zug = null;
+    klickSperre = Date.now() + 400; // Loslassen soll die Kachel nicht öffnen
+    z.karte.style.transition = 'transform .18s ease';
+    z.karte.style.transform = '';
+    setTimeout(()=>{
+      z.karte.classList.remove('zieht');
+      karten().forEach(c => { c.style.transition = ''; c.style.transform = ''; });
+    }, 200);
+    const neu = karten().map(c=>c.dataset.key);
+    if(neu.join() !== z.vorher) onFertig(neu);
+  }
+
+  wrap.addEventListener('pointerdown', e => {
+    const karte = e.target.closest('.cl-card');
+    if(!karte || zug || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)){ abbrechen(); return; }
+    abbrechen();
+    warte = { karte, id:e.pointerId, x:e.clientX, y:e.clientY, timer:setTimeout(start, HALTEN) };
+  });
+  wrap.addEventListener('pointermove', e => {
+    if(warte && Math.hypot(e.clientX - warte.x, e.clientY - warte.y) > TOLERANZ) abbrechen(); // normales Scrollen
+    if(!zug || e.pointerId !== zug.id) return;
+    zug.x = e.clientX; zug.y = e.clientY;
+    zeichne();
+    einsortieren();
+  });
+  wrap.addEventListener('pointerup', ende);
+  wrap.addEventListener('pointercancel', ende);
+  wrap.addEventListener('pointerleave', ()=> abbrechen());
+  wrap.addEventListener('touchmove', e => { if(zug && e.cancelable) e.preventDefault(); }, { passive:false });
+  wrap.addEventListener('contextmenu', e => e.preventDefault());
+  wrap.addEventListener('click', e => {
+    if(zug || Date.now() < klickSperre){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+}
+
 function showHome(){
   currentBack = null;
   el('headerTitle').innerHTML = 'Völzke Tools<span id="headerSubtitle">Heizung · Lüftung · Sanitär</span>';
   setChrome({ tabNav:false, bottomBar:false, prevNext:false, statusPill:false, back:false });
   el('mainContent').innerHTML = `<p class="home-intro">Werkzeug-Kategorie auswählen.</p>`;
-  const cats = Object.keys(TOOL_CATALOG).map(key=>({ key, ...TOOL_CATALOG[key] }));
+  const cats = homeOrder().map(key=>({ key, ...TOOL_CATALOG[key] }));
   const wrap = document.createElement('div');
   wrap.className = 'card-grid';
   wrap.innerHTML = cats.map(c=>`
@@ -8806,6 +8941,23 @@ function showHome(){
       if(TOOL_CATALOG[btn.dataset.key].direct) openDirectTool(btn.dataset.key);
       else showCategoryList(btn.dataset.key);
     });
+  });
+  const hinweis = document.createElement('div');
+  hinweis.className = 'home-hinweis';
+  const zeigeHinweis = () => {
+    hinweis.innerHTML = 'Kachel gedrückt halten, um sie zu verschieben.'
+      + (homeOrderGespeichert() ? '<br><button type="button">Reihenfolge zurücksetzen</button>' : '');
+    const b = hinweis.querySelector('button');
+    if(b) b.addEventListener('click', ()=>{
+      try{ localStorage.removeItem(homeOrderKey()); }catch(e){}
+      showHome();
+    });
+  };
+  zeigeHinweis();
+  el('mainContent').appendChild(hinweis);
+  kachelnSortierbar(wrap, reihenfolge => {
+    try{ localStorage.setItem(homeOrderKey(), JSON.stringify(reihenfolge)); }catch(e){}
+    zeigeHinweis();
   });
   window.scrollTo(0,0);
   // Zusätzlicher Repaint-Kick: manche iOS/Safari-Versionen zeichnen per JS
