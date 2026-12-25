@@ -947,6 +947,16 @@
   flex:none;
 }
 
+/* ---- Hugo/Neubau: Speicherstatus, immer sichtbar am unteren Rand ---- */
+.lager-status{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(12px + env(safe-area-inset-bottom));
+  margin:0;padding:7px 14px;border-radius:16px;
+  width:max-content;max-width:88vw;box-sizing:border-box;
+  background:rgba(16,42,72,.92);color:#fff;
+  font-size:12.5px;font-weight:600;text-align:center;
+  pointer-events:none;z-index:40;
+}
 /* ---- Lagerhaltung Hugo: Übersicht-Raster ---- */
 .lh-grid{
   display:grid;
@@ -5947,6 +5957,179 @@ return { openChecklist, openLog, openBestellungen, openVcDatenschutz, CHECKLISTS
 
 <script>
 /* ============================================================
+   LAGER-SPEICHER — gemeinsames Laden/Speichern für Hugo und Neubau
+   - Steht ein Fach doppelt im Sheet, gilt die ERSTE Zeile: nur die wird
+     vom Apps Script beim Speichern aktualisiert.
+   - Änderungen liegen sofort auf dem Gerät und gelten erst als erledigt,
+     wenn sie abgeschickt sind (sonst neuer Versuch).
+   - Laden und Speichern laufen nacheinander, nie gleichzeitig.
+   ============================================================ */
+function lagerErsteZeilen(rows){
+  const gesehen = new Set();
+  return rows.filter(r => {
+    if(!r || r.fach === undefined || r.fach === null) return false;
+    const k = String(r.fach).trim();
+    if(!k || gesehen.has(k)) return false;
+    gesehen.add(k);
+    return true;
+  });
+}
+
+function createLagerStore(url, storageKey){
+  let data = {};      // letzter bekannter Stand aus dem Sheet: Fach -> {text, voll}
+  let known = false;  // gibt es überhaupt einen bekannten Stand?
+  let pending = {};   // noch nicht gespeichert: Fach -> {text, voll, base}
+  let locked = true;  // Felder gesperrt, solange noch gar kein Stand bekannt ist
+  let status = '';
+  let listener = null;
+  let queue = Promise.resolve();
+  let saveTimer = null, retryTimer = null;
+
+  try{
+    const c = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if(c){ data = c.data || {}; known = !!c.known; pending = c.pending || {}; }
+  } catch(e){}
+
+  function persist(){
+    try{ localStorage.setItem(storageKey, JSON.stringify({ data, known, pending })); } catch(e){}
+  }
+  function changed(st){ if(st !== undefined) status = st; if(listener) listener(); }
+  function hasPending(){ return Object.keys(pending).length > 0; }
+  function serverOf(fach){ return data[fach] || { text:'', voll:'Nein' }; }
+  function get(fach){ return pending[fach] || serverOf(fach); }
+
+  function toMap(rows){
+    const m = {};
+    lagerErsteZeilen(rows).forEach(r => {
+      m[String(r.fach).trim()] = { text: String(r.text || ''), voll: r.voll === 'Ja' ? 'Ja' : 'Nein' };
+    });
+    return m;
+  }
+
+  async function request(opts){
+    const ctl = new AbortController();
+    const t = setTimeout(()=> ctl.abort(), 20000);
+    try{
+      const res = await fetch(url, Object.assign({ signal: ctl.signal }, opts));
+      return opts ? res : await res.json();
+    } finally { clearTimeout(t); }
+  }
+
+  // Hat inzwischen jemand anderes dasselbe Fach geändert, bleiben beide Texte erhalten.
+  function reconcile(){
+    Object.keys(pending).forEach(fach => {
+      const p = pending[fach], s = serverOf(fach).text;
+      if(s !== p.base){
+        if(p.text === p.base || s.includes(p.text)) p.text = s;
+        else {
+          const meine = p.text.split('\n').map(z => z.trim());
+          const fehlt = s.split('\n').filter(z => z.trim() && !meine.includes(z.trim()) && !p.base.split('\n').includes(z));
+          if(fehlt.length) p.text = p.text.replace(/\s+$/,'') + '\n' + fehlt.join('\n');
+        }
+        p.base = s;
+      }
+    });
+  }
+
+  async function doLoad(){
+    const rows = await request();
+    if(!Array.isArray(rows)) throw new Error('Unerwartete Antwort');
+    data = toMap(rows);
+    known = true;
+    reconcile();
+    persist();
+  }
+
+  async function doSave(){
+    for(const fach of Object.keys(pending)){
+      const p = pending[fach];
+      const sent = { text: p.text, voll: p.voll };
+      await request({
+        method:'POST',
+        mode:'no-cors',
+        keepalive:true,
+        headers:{ 'Content-Type':'text/plain' },
+        body: JSON.stringify({ action:'update', fach, text: sent.text, voll: sent.voll }),
+      });
+      data[fach] = sent;
+      if(p.text === sent.text && p.voll === sent.voll) delete pending[fach];
+      else p.base = sent.text; // während des Speicherns weitergetippt
+      persist();
+    }
+  }
+
+  function enqueue(job){
+    const run = queue.then(job);
+    queue = run.catch(()=>{});
+    return run;
+  }
+
+  function failed(){
+    clearTimeout(retryTimer);
+    if(hasPending()) retryTimer = setTimeout(sync, 15000);
+    changed(hasPending()
+      ? '⚠️ Noch nicht gespeichert – kein Internet? Liegt auf diesem Gerät und wird nachgeholt.'
+      : known ? '⚠️ Offline – letzter Stand von diesem Gerät'
+              : '⚠️ Lagerdaten konnten nicht geladen werden – kein Internet?');
+  }
+
+  function saveNow(){
+    clearTimeout(saveTimer); saveTimer = null;
+    if(!hasPending()) return Promise.resolve();
+    changed('Speichert …');
+    return enqueue(doSave).then(()=>{ if(!hasPending()) changed('Gespeichert ✓'); }, failed);
+  }
+
+  // Stand holen und danach Liegengebliebenes speichern
+  function sync(){
+    clearTimeout(retryTimer);
+    return enqueue(async ()=>{
+      await doLoad();
+      changed();
+      await doSave();
+    }).then(()=>{ if(!hasPending()) changed('Aktueller Stand ✓'); }, failed);
+  }
+
+  function edit(fach, patch, sofort){
+    if(locked) return;
+    if(!pending[fach]){
+      const s = serverOf(fach);
+      pending[fach] = { text: s.text, voll: s.voll, base: s.text };
+    }
+    Object.assign(pending[fach], patch);
+    persist();
+    status = 'Ungespeichert …';
+    clearTimeout(saveTimer);
+    if(sofort) saveNow();
+    else { saveTimer = setTimeout(saveNow, 900); changed(); }
+  }
+
+  async function openStore(rows, fn){
+    listener = fn;
+    if(!known && Array.isArray(rows) && rows.length){ data = toMap(rows); known = true; }
+    locked = !known; // mit bekanntem Stand sofort bearbeitbar, frischer Stand kommt im Hintergrund
+    changed('Lädt …');
+    await sync();
+    locked = !known; // ganz ohne Stand bleibt gesperrt, sonst würde leer überschrieben
+    changed();
+  }
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'hidden') saveNow();
+    else if(listener || hasPending()) sync().then(()=>{ if(known && locked){ locked = false; changed(); } });
+  });
+  window.addEventListener('pagehide', saveNow);
+  window.addEventListener('online', ()=>{
+    if(listener || hasPending()) sync().then(()=>{ if(known && locked){ locked = false; changed(); } });
+  });
+  if(hasPending()) setTimeout(sync, 1500); // vom letzten Mal liegen geblieben
+
+  return { get, edit, open: openStore, isLocked: ()=> locked, statusText: ()=> status };
+}
+</script>
+
+<script>
+/* ============================================================
    LAGERHALTUNG HUGO — Außenlager, 59 Fächer, eigenständiges Sheet
    ============================================================ */
 function createLagerHugoApp(){
@@ -5965,25 +6148,15 @@ function buildFaecher(){
 }
 const FAECHER = buildFaecher();
 
-let fachData = {};        // Fach -> {text, voll}
+const store = createLagerStore(LAGER_HUGO_WEBHOOK_URL, 'voelzke_lager_hugo');
 let currentView = 'entries'; // 'entries' | 'overview'
-const saveTimers = {};    // Fach -> Timeout-Id, für verzögertes Speichern beim Tippen
 
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-function showToast(msg){
-  const t = document.getElementById('toast');
-  if(!t) return;
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(()=> t.classList.remove('show'), 2200);
-}
-
 function statusOf(fach){
-  const d = fachData[fach] || {};
+  const d = store.get(fach);
   if(d.voll === 'Ja') return 'voll';
   if(d.text && d.text.trim()) return 'teil';
   return 'leer';
@@ -6004,9 +6177,11 @@ function renderScreen(){
         <button type="button" class="btn-sm ${currentView==='overview'?'pick':''}" onclick="lagerHugoSetView('overview')" style="flex:1;">🗺️ Übersicht</button>
       </div>
     </div>
+    <p class="lager-status" id="lagerHugoBodyStatus"></p>
     <div id="lagerHugoBody"></div>
   `;
   renderBody();
+  refresh();
   window.scrollTo(0,0);
 }
 
@@ -6022,7 +6197,7 @@ function renderBody(){
 
 function renderEntriesView(){
   return FAECHER.map(fach=>{
-    const d = fachData[fach] || {text:'', voll:'Nein'};
+    const d = store.get(fach);
     return `
     <div class="section" id="lagerfach_${fach}">
       <div class="section-header"><h3>Fach ${fach}</h3></div>
@@ -6072,48 +6247,28 @@ function lagerHugoJumpTo(fach){
   }, 60);
 }
 
-function lagerHugoSetText(fach, val){
-  if(!fachData[fach]) fachData[fach] = {text:'', voll:'Nein'};
-  fachData[fach].text = val;
-  scheduleSave(fach, false);
-}
+function lagerHugoSetText(fach, val){ store.edit(fach, { text: val }, false); }
 
-function lagerHugoSetVoll(fach, checked){
-  if(!fachData[fach]) fachData[fach] = {text:'', voll:'Nein'};
-  fachData[fach].voll = checked ? 'Ja' : 'Nein';
-  scheduleSave(fach, true); // Haken sofort speichern, nicht auf Tipp-Pause warten
-}
+function lagerHugoSetVoll(fach, checked){ store.edit(fach, { voll: checked ? 'Ja' : 'Nein' }, true); }
 
-function scheduleSave(fach, immediate){
-  if(saveTimers[fach]) clearTimeout(saveTimers[fach]);
-  saveTimers[fach] = setTimeout(()=> saveFach(fach), immediate ? 0 : 900);
-}
-
-function saveFach(fach){
-  if(webhookMissing()) return;
-  const d = fachData[fach] || {text:'', voll:'Nein'};
-  fetch(LAGER_HUGO_WEBHOOK_URL, {
-    method:'POST',
-    mode:'no-cors',
-    headers:{ 'Content-Type':'text/plain' },
-    body: JSON.stringify({ action:'update', fach, text: d.text||'', voll: d.voll||'Nein' }),
-  }).catch(()=>{});
-}
-
-async function loadFaecher(){
-  if(webhookMissing()) return;
-  try{
-    const res = await fetch(LAGER_HUGO_WEBHOOK_URL);
-    const rows = await res.json();
-    if(Array.isArray(rows)){
-      rows.forEach(r=>{
-        fachData[r.fach] = { text: r.text || '', voll: r.voll === 'Ja' ? 'Ja' : 'Nein' };
-      });
-    }
-    renderBody();
-  } catch(err){
-    showToast('Lagerdaten konnten nicht geladen werden — kein Internet?');
-  }
+// Anzeige an den Speicher angleichen, ohne die Felder neu aufzubauen
+// (sonst ginge beim Tippen Tastatur und Cursor verloren).
+function refresh(){
+  const body = document.getElementById('lagerHugoBody');
+  if(!body) return;
+  const st = document.getElementById('lagerHugoBodyStatus');
+  if(st) st.textContent = store.statusText();
+  if(currentView !== 'entries'){ renderBody(); return; }
+  FAECHER.forEach(fach=>{
+    const box = document.getElementById('lagerfach_'+fach);
+    if(!box) return;
+    const d = store.get(fach);
+    const ta = box.querySelector('textarea'), cb = box.querySelector('input[type=checkbox]');
+    if(ta.value !== d.text) ta.value = d.text;
+    ta.readOnly = store.isLocked();
+    cb.checked = d.voll === 'Ja';
+    cb.disabled = store.isLocked();
+  });
 }
 
 function flashFach(fach, smooth){
@@ -6133,12 +6288,9 @@ async function open(jumpFach, rows){
   window.lagerHugoSetVoll = lagerHugoSetVoll;
   window.lagerHugoJumpTo = lagerHugoJumpTo;
   currentView = 'entries';
-  if(Array.isArray(rows)){
-    rows.forEach(r=>{ fachData[String(r.fach)] = { text: r.text || '', voll: r.voll === 'Ja' ? 'Ja' : 'Nein' }; });
-  }
   renderScreen();
   if(jumpFach) setTimeout(()=> flashFach(jumpFach, true), 60);
-  await loadFaecher();
+  if(!webhookMissing()) await store.open(rows, refresh);
   if(jumpFach && document.getElementById('lagerHugoBody')) setTimeout(()=> flashFach(jumpFach, false), 30);
 }
 
@@ -6167,25 +6319,15 @@ function buildStellplaetze(){
 }
 const STELLPLAETZE = buildStellplaetze();
 
-let fachData = {};        // Platz -> {text, voll}
+const store = createLagerStore(NEUBAU_WEBHOOK_URL, 'voelzke_lager_neubau');
 let currentView = 'entries'; // 'entries' | 'overview'
-const saveTimers = {};    // Platz -> Timeout-Id, für verzögertes Speichern beim Tippen
 
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-function showToast(msg){
-  const t = document.getElementById('toast');
-  if(!t) return;
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(showToast._t);
-  showToast._t = setTimeout(()=> t.classList.remove('show'), 2200);
-}
-
 function statusOf(platz){
-  const d = fachData[platz] || {};
+  const d = store.get(platz);
   if(d.voll === 'Ja') return 'voll';
   if(d.text && d.text.trim()) return 'teil';
   return 'leer';
@@ -6206,9 +6348,11 @@ function renderScreen(){
         <button type="button" class="btn-sm ${currentView==='overview'?'pick':''}" onclick="neubauSetView('overview')" style="flex:1;">🗺️ Übersicht</button>
       </div>
     </div>
+    <p class="lager-status" id="neubauBodyStatus"></p>
     <div id="neubauBody"></div>
   `;
   renderBody();
+  refresh();
   window.scrollTo(0,0);
 }
 
@@ -6224,7 +6368,7 @@ function renderBody(){
 
 function renderEntriesView(){
   return STELLPLAETZE.map(platz=>{
-    const d = fachData[platz] || {text:'', voll:'Nein'};
+    const d = store.get(platz);
     return `
     <div class="section" id="neubauplatz_${platz}">
       <div class="section-header"><h3>Stellplatz ${platz}</h3></div>
@@ -6274,48 +6418,28 @@ function neubauJumpTo(platz){
   }, 60);
 }
 
-function neubauSetText(platz, val){
-  if(!fachData[platz]) fachData[platz] = {text:'', voll:'Nein'};
-  fachData[platz].text = val;
-  scheduleSave(platz, false);
-}
+function neubauSetText(platz, val){ store.edit(platz, { text: val }, false); }
 
-function neubauSetVoll(platz, checked){
-  if(!fachData[platz]) fachData[platz] = {text:'', voll:'Nein'};
-  fachData[platz].voll = checked ? 'Ja' : 'Nein';
-  scheduleSave(platz, true); // Haken sofort speichern, nicht auf Tipp-Pause warten
-}
+function neubauSetVoll(platz, checked){ store.edit(platz, { voll: checked ? 'Ja' : 'Nein' }, true); }
 
-function scheduleSave(platz, immediate){
-  if(saveTimers[platz]) clearTimeout(saveTimers[platz]);
-  saveTimers[platz] = setTimeout(()=> savePlatz(platz), immediate ? 0 : 900);
-}
-
-function savePlatz(platz){
-  if(webhookMissing()) return;
-  const d = fachData[platz] || {text:'', voll:'Nein'};
-  fetch(NEUBAU_WEBHOOK_URL, {
-    method:'POST',
-    mode:'no-cors',
-    headers:{ 'Content-Type':'text/plain' },
-    body: JSON.stringify({ action:'update', fach: platz, text: d.text||'', voll: d.voll||'Nein' }),
-  }).catch(()=>{});
-}
-
-async function loadStellplaetze(){
-  if(webhookMissing()) return;
-  try{
-    const res = await fetch(NEUBAU_WEBHOOK_URL);
-    const rows = await res.json();
-    if(Array.isArray(rows)){
-      rows.forEach(r=>{
-        fachData[r.fach] = { text: r.text || '', voll: r.voll === 'Ja' ? 'Ja' : 'Nein' };
-      });
-    }
-    renderBody();
-  } catch(err){
-    showToast('Lagerdaten konnten nicht geladen werden — kein Internet?');
-  }
+// Anzeige an den Speicher angleichen, ohne die Felder neu aufzubauen
+// (sonst ginge beim Tippen Tastatur und Cursor verloren).
+function refresh(){
+  const body = document.getElementById('neubauBody');
+  if(!body) return;
+  const st = document.getElementById('neubauBodyStatus');
+  if(st) st.textContent = store.statusText();
+  if(currentView !== 'entries'){ renderBody(); return; }
+  STELLPLAETZE.forEach(platz=>{
+    const box = document.getElementById('neubauplatz_'+platz);
+    if(!box) return;
+    const d = store.get(platz);
+    const ta = box.querySelector('textarea'), cb = box.querySelector('input[type=checkbox]');
+    if(ta.value !== d.text) ta.value = d.text;
+    ta.readOnly = store.isLocked();
+    cb.checked = d.voll === 'Ja';
+    cb.disabled = store.isLocked();
+  });
 }
 
 function flashPlatz(platz, smooth){
@@ -6334,12 +6458,9 @@ async function open(jumpPlatz, rows){
   window.neubauSetVoll = neubauSetVoll;
   window.neubauJumpTo = neubauJumpTo;
   currentView = 'entries';
-  if(Array.isArray(rows)){
-    rows.forEach(r=>{ fachData[String(r.fach)] = { text: r.text || '', voll: r.voll === 'Ja' ? 'Ja' : 'Nein' }; });
-  }
   renderScreen();
   if(jumpPlatz) setTimeout(()=> flashPlatz(jumpPlatz, true), 60);
-  await loadStellplaetze();
+  if(!webhookMissing()) await store.open(rows, refresh);
   if(jumpPlatz && document.getElementById('neubauBody')) setTimeout(()=> flashPlatz(jumpPlatz, false), 30);
 }
 
@@ -9137,11 +9258,11 @@ async function lsLoad(){
   const clean = r => ({ fach: String(r.fach).trim(), text: String(r.text || ''), voll: r.voll === 'Ja' ? 'Ja' : 'Nein' });
   let ok = 0;
   if(h.status === 'fulfilled' && Array.isArray(h.value)){
-    neu.hugo = h.value.filter(r => r && r.fach !== undefined && r.fach !== '').map(clean);
+    neu.hugo = lagerErsteZeilen(h.value).filter(r => r && r.fach !== undefined && r.fach !== '').map(clean);
     ok++;
   }
   if(n.status === 'fulfilled' && Array.isArray(n.value)){
-    neu.neubau = n.value.filter(r => r && /^\d+$/.test(String(r.fach).trim())).map(clean);
+    neu.neubau = lagerErsteZeilen(n.value).filter(r => r && /^\d+$/.test(String(r.fach).trim())).map(clean);
     const k = n.value.find(r => r && r.fach === KOMMISSIONSREGAL_KEY);
     neu.komm = k ? String(k.text || '') : '';
     ok++;
